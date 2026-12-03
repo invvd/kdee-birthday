@@ -30,11 +30,12 @@
   --animate-fade-up: fade-up 0.9s var(--ease-expo) backwards;
   --animate-fade-down: fade-down 0.9s var(--ease-expo) backwards;
 
+  /* Base (teléfonos y tablets): solo opacidad y movimiento, que el navegador
+     anima en la tarjeta gráfica a la tasa de la pantalla (120 Hz en iPhone Pro) */
   @keyframes fade-up {
     from {
       opacity: 0;
       transform: translateY(1.5rem);
-      filter: blur(8px);
     }
   }
 
@@ -42,8 +43,37 @@
     from {
       opacity: 0;
       transform: translateY(-1rem);
-      filter: blur(6px);
     }
+  }
+}
+
+/*
+  Con mouse (escritorio) se suma el desenfoque que se aclara. En teléfonos no:
+  animar un blur obliga a redibujar el elemento en cada cuadro y en iPhone se
+  nota entrecortado. En escritorio las utilidades animate-fade-* apuntan a
+  estas versiones (nombres propios: Tailwind escribe sus keyframes al final y
+  pisaría unas con el mismo nombre).
+*/
+@media (hover: hover) and (pointer: fine) {
+  :root {
+    --animate-fade-up: fade-up-blur 0.9s var(--ease-expo) backwards;
+    --animate-fade-down: fade-down-blur 0.9s var(--ease-expo) backwards;
+  }
+}
+
+@keyframes fade-up-blur {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+    filter: blur(8px);
+  }
+}
+
+@keyframes fade-down-blur {
+  from {
+    opacity: 0;
+    transform: translateY(-1rem);
+    filter: blur(6px);
   }
 }
 
@@ -90,13 +120,37 @@
 }
 
 /*
-  Elementos con reveal al hacer scroll (ver src/scripts/motion.ts): se ocultan
-  desde el primer pintado para que no parpadeen antes de que GSAP los anime.
-  La clase .js la pone un script en el <head>, así sin JS todo se ve normal.
+  Reveals al hacer scroll (src/scripts/motion.ts solo marca data-revealed
+  cuando el elemento entra en pantalla). La animación es una transición CSS de
+  opacidad y movimiento: corre en la tarjeta gráfica a 120 Hz aunque Safari
+  limite el JavaScript a 60 (o a 30 en modo de bajo consumo).
+  Arrancan ocultos desde el primer pintado para que no parpadeen. La clase .js
+  la pone un script en el <head>, así sin JS todo se ve normal.
 */
 .js [data-reveal],
 .js [data-reveal-stagger] > * {
-  visibility: hidden;
+  opacity: 0;
+  translate: 0 24px;
+  transition:
+    opacity 0.9s var(--ease-expo),
+    translate 0.9s var(--ease-expo),
+    filter 0.9s var(--ease-expo);
+  transition-delay: var(--reveal-delay, 0s);
+}
+
+/* En escritorio, además, el desenfoque que se aclara */
+@media (hover: hover) and (pointer: fine) {
+  .js [data-reveal],
+  .js [data-reveal-stagger] > * {
+    filter: blur(8px);
+  }
+}
+
+.js [data-reveal][data-revealed],
+.js [data-reveal-stagger][data-revealed] > * {
+  opacity: 1;
+  translate: none;
+  filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

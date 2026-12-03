@@ -72,7 +72,8 @@ const baseDelay = 300;
 
   <!--
     Panel a pantalla completa de vidrio: al abrir, el desenfoque y el oscurecido
-    de lo de atrás aparecen en su lugar (crecen desde 0), y los enlaces suben uno
+    de lo de atrás aparecen con un fundido (se anima la opacidad del vidrio, no
+    el radio del blur, que es carísimo en iPhone), y los enlaces suben uno
     tras otro desde una ranura (overflow-hidden + translate).
     Cerrado queda invisible e `inert`: no se puede ver, enfocar ni tocar.
 
@@ -83,7 +84,7 @@ const baseDelay = 300;
   -->
   <div
     id="mobile-menu"
-    class="invisible fixed inset-0 z-10 bg-black/0 backdrop-blur-none transition-[backdrop-filter,background-color,visibility] duration-700 ease-expo group-data-open:visible group-data-open:bg-black/50 group-data-open:backdrop-blur-xl lg:hidden"
+    class="invisible fixed inset-0 z-10 bg-black/50 opacity-0 backdrop-blur-xl transition-[opacity,visibility] duration-700 ease-expo group-data-open:visible group-data-open:opacity-100 lg:hidden"
     inert
     data-menu-panel
   >

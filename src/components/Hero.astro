@@ -1,6 +1,7 @@
 ---
 import { Picture } from "astro:assets";
-import heroImage from "../assets/images/hero.jpg";
+// Foto con el tinte verde ya aplicado (scripts/hero/tint.cjs); original: hero.jpg
+import heroImage from "../assets/images/hero-tinted.jpg";
 import VinylCTA from "./VinylCTA.astro";
 ---
 
@@ -10,8 +11,13 @@ import VinylCTA from "./VinylCTA.astro";
 		(data-loaded) aparece desde negro y se asienta con un zoom lento.
 		El cambio de encuadre entre teléfono y escritorio también se desliza.
 
-		AVIF (con WebP de respaldo) a calidad 50: como la foto se ve al 40% de
-		opacidad y teñida, no se nota diferencia con el original y pesa ~la mitad.
+		AVIF (con WebP de respaldo) a calidad 50: como la foto se ve tenue y
+		teñida, no se nota diferencia con el original y pesa ~la mitad.
+
+		El tinte verde viene horneado en la foto en vez de una capa con
+		mix-blend-overlay encima: se ve igual (ver scripts/hero/tint.cjs) y el
+		iPhone no tiene que mezclar la pantalla completa en cada cuadro mientras
+		la foto aparece y hace zoom. Por eso la opacidad es 0.483 y no 0.4.
 	-->
   <Picture
     src={heroImage}
@@ -25,25 +31,16 @@ import VinylCTA from "./VinylCTA.astro";
     widths={[640, 1024, 1440, 1920, 2560]}
     sizes="100vw"
     data-hero-image
-    class="absolute inset-0 -z-10 h-full w-full scale-110 object-cover object-[75%_center] opacity-0 [transition:opacity_2.4s_var(--ease-expo),scale_3.2s_var(--ease-expo),object-position_1.6s_var(--ease-expo)] data-loaded:scale-100 data-loaded:opacity-40 md:object-[60%_center]"
+    class="absolute inset-0 -z-10 h-full w-full scale-110 object-cover object-[75%_center] opacity-0 [transition:opacity_2.4s_var(--ease-expo),scale_3.2s_var(--ease-expo),object-position_1.6s_var(--ease-expo)] data-loaded:scale-100 data-loaded:opacity-[0.483] md:object-[60%_center]"
   />
   <noscript>
     <style>
       [data-hero-image] {
-        opacity: 0.4;
+        opacity: 0.483;
         scale: 1;
       }
     </style>
   </noscript>
-  <!--
-		Filtro verdoso: tiñe la foto con el faded green conservando sus luces y
-		sombras (mix-blend-overlay: tinte sin opacidad). Sobre el negro casi no se ve, así que
-		aparece junto con la imagen sin necesitar su propia animación.
-	-->
-  <div
-    aria-hidden="true"
-    class="pointer-events-none absolute inset-0 -z-10 bg-faded-green mix-blend-overlay"
-  ></div>
   <!-- Fade corto desde negro arriba, para que el texto del header resalte sobre la foto -->
   <div
     aria-hidden="true"

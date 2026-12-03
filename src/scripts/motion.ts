@@ -36,37 +36,45 @@ if (!reduceMotion) {
 	gsap.ticker.lagSmoothing(0);
 }
 
-const hidden = { autoAlpha: 0, y: 24, filter: 'blur(8px)' };
-const shown = { autoAlpha: 1, y: 0, filter: 'blur(0px)' };
-
+/*
+  Reveals: aquí solo se marca data-revealed cuando el elemento entra en
+  pantalla; la animación es CSS (ver "Reveals" en global.css), que el navegador
+  corre en la tarjeta gráfica a la tasa de la pantalla. Antes la hacía GSAP
+  cuadro a cuadro, y Safari limita el JavaScript a 60 fps (30 en bajo consumo).
+*/
 function initReveals() {
+	const groups = document.querySelectorAll<HTMLElement>('[data-reveal], [data-reveal-stagger]');
+
+	// Retrasos: data-reveal-delay (segundos) y 0.08s entre los hijos de un stagger
+	groups.forEach((el) => {
+		if (el.hasAttribute('data-reveal-stagger')) {
+			Array.from(el.children).forEach((child, i) =>
+				(child as HTMLElement).style.setProperty('--reveal-delay', `${i * 0.08}s`),
+			);
+		} else if (el.dataset.revealDelay) {
+			el.style.setProperty('--reveal-delay', `${Number(el.dataset.revealDelay)}s`);
+		}
+	});
+
+	// Con movimiento reducido no se espera al scroll: todo visible de inmediato
 	if (reduceMotion) {
-		const targets = document.querySelectorAll('[data-reveal], [data-reveal-stagger] > *');
-		if (targets.length) gsap.set(targets, { autoAlpha: 1 });
+		groups.forEach((el) => el.setAttribute('data-revealed', ''));
 		return;
 	}
 
-	// Cada elemento anima una sola vez, cuando su borde superior pasa el 85% de la pantalla
+	// Cada elemento aparece una vez, cuando su borde superior pasa el 85% de la pantalla
 	const observer = new IntersectionObserver(
 		(entries) => {
 			for (const { isIntersecting, target } of entries) {
 				if (!isIntersecting) continue;
 				observer.unobserve(target);
-				const el = target as HTMLElement;
-
-				if (el.hasAttribute('data-reveal-stagger')) {
-					gsap.fromTo(el.children, hidden, { ...shown, stagger: 0.08 });
-				} else {
-					gsap.fromTo(el, hidden, { ...shown, delay: Number(el.dataset.revealDelay ?? 0) });
-				}
+				target.setAttribute('data-revealed', '');
 			}
 		},
 		{ rootMargin: '0px 0px -15% 0px' },
 	);
 
-	document
-		.querySelectorAll('[data-reveal], [data-reveal-stagger]')
-		.forEach((el) => observer.observe(el));
+	groups.forEach((el) => observer.observe(el));
 }
 
 initReveals();
