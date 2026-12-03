@@ -6,7 +6,13 @@
  * un enlace normal a `href`.
  */
 import { Image } from "astro:assets";
-import cover from "../assets/images/champion.jpg";
+import champion from "../assets/images/champion.jpg";
+import detalles from "../assets/images/detalles.jpg";
+import unDiaDeInvierno from "../assets/images/un-dia-de-invierno.jpg";
+import ptsd from "../assets/images/ptsd.jpg";
+
+// Portadas que van rotando en el sobre (la primera es la que se ve al cargar)
+const covers = [champion, detalles, unDiaDeInvierno, ptsd];
 
 interface Props {
   href?: string;
@@ -66,16 +72,24 @@ const grooves = [
       <circle cx="50" cy="50" r="49" fill={`url(#${sheenId})`} pointer-events="none" />
     </svg>
   </span>
-  <!-- Sobre: portada de "Champion" (decorativa, el enlace ya tiene aria-label) -->
-  <Image
-    src={cover}
-    alt=""
-    aria-hidden="true"
-    widths={[128, 192, 264]}
-    sizes="(min-width: 48rem) 88px, 64px"
-    loading="eager"
-    class="sleeve"
-  />
+  <!--
+    Sobre: las portadas apiladas; el script va fundiendo una encima de otra.
+    Decorativas (el enlace ya tiene aria-label). Sin JS se ve la primera.
+  -->
+  <span class="sleeves" aria-hidden="true">
+    {covers.map((cover, i) => (
+      <Image
+        src={cover}
+        alt=""
+        widths={[128, 192, 264]}
+        sizes="(min-width: 48rem) 88px, 64px"
+        loading={i === 0 ? "eager" : "lazy"}
+        class="sleeve"
+        style={i === 0 ? undefined : "opacity: 0"}
+        data-sleeve
+      />
+    ))}
+  </span>
   </span>
   <!--
     Texto en la sans del sitio (como el menú) + flecha, sobre una barra negra
@@ -145,18 +159,36 @@ const grooves = [
     height: calc(var(--s) * 0.94);
   }
 
-  .sleeve {
+  .sleeves {
     position: absolute;
     inset: 0 auto auto 0;
     z-index: 1;
     display: block;
     width: var(--s);
     height: var(--s);
-    object-fit: cover;
-    /* sombra corta sobre el disco + borde de luz casi invisible, como cartón */
+    overflow: hidden;
+    background-color: #1f1f1f;
+    /* sombra corta sobre el disco, como cartón */
     box-shadow: 2px 0 6px rgb(0 0 0 / 0.45);
-    outline: 1px solid rgb(255 255 255 / 0.08);
-    outline-offset: -1px;
+  }
+
+  /* borde de luz casi invisible, encima de las portadas */
+  .sleeves::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 100;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    pointer-events: none;
+  }
+
+  .sleeve {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .vinyl-svg {
@@ -242,6 +274,7 @@ const grooves = [
     const disc = root.querySelector<SVGGElement>("[data-vinyl-disc]");
     const text = root.querySelector<HTMLElement>("[data-vinyl-text]");
     const arrow = root.querySelector<SVGSVGElement>("[data-vinyl-arrow]");
+    const sleeves = Array.from(root.querySelectorAll<HTMLElement>("[data-sleeve]"));
     if (!vinyl || !disc || !text) return null;
 
     const mm = gsap.matchMedia();
@@ -267,10 +300,39 @@ const grooves = [
             })
           : null;
 
-        // Fuera de pantalla el disco no gira: no se gasta nada en redibujarlo
-        const visibility = spin
-          ? new IntersectionObserver(([entry]) => spin.paused(!entry.isIntersecting))
-          : null;
+        // Portadas del sobre: cada 4s la siguiente aparece encima con un fundido
+        // suave; cuando terminó de aparecer, la anterior se oculta debajo.
+        let coverTimer: gsap.core.Tween | null = null;
+        if (motion && sleeves.length > 1) {
+          let current = 0;
+          let z = 1;
+          const showNext = () => {
+            const prev = sleeves[current];
+            current = (current + 1) % sleeves.length;
+            gsap.set(sleeves[current], { zIndex: ++z });
+            gsap.fromTo(
+              sleeves[current],
+              { opacity: 0 },
+              {
+                opacity: 1,
+                duration: 1.2,
+                ease: "power2.inOut",
+                onComplete: () => gsap.set(prev, { opacity: 0 }),
+              },
+            );
+            coverTimer?.restart(true); // vuelve a esperar 4s
+          };
+          coverTimer = gsap.delayedCall(4, showNext);
+        }
+
+        // Fuera de pantalla el disco no gira ni cambian las portadas
+        const visibility =
+          spin || coverTimer
+            ? new IntersectionObserver(([entry]) => {
+                spin?.paused(!entry.isIntersecting);
+                coverTimer?.paused(!entry.isIntersecting);
+              })
+            : null;
         visibility?.observe(root);
 
         const setSpeed = (timeScale: number) => {
