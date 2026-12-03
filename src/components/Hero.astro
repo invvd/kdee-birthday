@@ -1,5 +1,5 @@
 ---
-import { Image } from "astro:assets";
+import { Picture } from "astro:assets";
 import heroImage from "../assets/images/hero.jpg";
 import VinylCTA from "./VinylCTA.astro";
 ---
@@ -9,10 +9,16 @@ import VinylCTA from "./VinylCTA.astro";
 		La imagen arranca invisible y un poco ampliada; cuando termina de cargar
 		(data-loaded) aparece desde negro y se asienta con un zoom lento.
 		El cambio de encuadre entre teléfono y escritorio también se desliza.
+
+		AVIF (con WebP de respaldo) a calidad 50: como la foto se ve al 40% de
+		opacidad y teñida, no se nota diferencia con el original y pesa ~la mitad.
 	-->
-  <Image
+  <Picture
     src={heroImage}
     alt=""
+    formats={["avif"]}
+    fallbackFormat="webp"
+    quality={50}
     loading="eager"
     fetchpriority="high"
     width={2560}
@@ -65,7 +71,7 @@ import VinylCTA from "./VinylCTA.astro";
     >
       Wishlist
     </h1>
-    <div class="mt-10 animate-fade-up" style="animation-delay: 350ms">
+    <div class="mt-5 animate-fade-up md:mt-6" style="animation-delay: 350ms">
       <VinylCTA href="#wishlist" />
     </div>
   </div>

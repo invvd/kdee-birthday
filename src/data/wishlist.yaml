@@ -9,6 +9,7 @@
 #   url:        link a la tienda (https://…)
 #   category:   etiqueta corta: música, ropa, estudio…
 #   note:       nota: talla, color, modelo…
+#   description: texto más largo para la página del regalo (por qué, detalles…)
 #   purchased:  true cuando alguien ya lo compró (se tacha con la barra negra)
 #
 # El orden de este archivo es el orden en la página (los comprados van al final).
@@ -18,12 +19,18 @@
   price: 189990
   category: estudio
   note: cerrados, para grabar
+  description: >-
+    Para grabar voces sin que se cuele el beat al micrófono. Que sean cerrados,
+    cómodos para sesiones largas y con cable desmontable.
 
 - id: vinilo
   name: Un vinilo
   price: 34990
   category: música
   note: el que tú elijas
+  description: >-
+    Sorpréndeme: cualquier disco que tú escucharías en loop. Si es de rap
+    chileno o de los 90, mejor.
 
 - id: polaron-negro
   name: Polerón negro oversize

@@ -47,6 +47,49 @@
 }
 
 /*
+  Papel texturado: public/textures/paper.webp es una baldosa de 1200px sin
+  costuras (luz aplanada y bordes fundidos), mostrada a 600px para que se vea
+  nítida en pantallas retina. Multiply la tiñe con el color de fondo: papel
+  envejecido, un poco más oscuro que bg, para que las polaroids y el texto
+  resalten.
+*/
+@utility bg-paper {
+  background-color: var(--color-paper-aged);
+  background-image: url("/textures/paper.webp");
+  background-blend-mode: multiply;
+  background-size: 600px; /* se repite en vez de estirarse */
+}
+
+/*
+  Transiciones entre páginas (View Transitions entre documentos): al abrir un
+  regalo, su polaroid se agranda hasta su lugar en la página del regalo y al
+  volver se achica a la grilla (comparten view-transition-name). Lo demás se
+  funde. Navegadores sin soporte navegan normal.
+*/
+@view-transition {
+  navigation: auto;
+}
+
+/*
+  Durante la transición el navegador pone una capa encima de toda la página y
+  bloquea los clics hasta que termina. Así los clics la atraviesan: se puede
+  tocar una polaroid aunque todavía vaya volviendo a su lugar.
+*/
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.8s;
+  animation-timing-function: var(--ease-expo);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.5s;
+}
+
+/*
   Elementos con reveal al hacer scroll (ver src/scripts/motion.ts): se ocultan
   desde el primer pintado para que no parpadeen antes de que GSAP los anime.
   La clase .js la pone un script en el <head>, así sin JS todo se ve normal.
@@ -57,6 +100,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
   *,
   *::before,
   *::after {

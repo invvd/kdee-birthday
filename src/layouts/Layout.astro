@@ -4,9 +4,15 @@ import '../styles/global.css';
 
 interface Props {
 	title?: string;
+	/**
+	 * Superficie de arriba de la página, para la barra de estado de iPhone:
+	 * "night" = foto oscura (inicio), "paper" = papel claro (página de un regalo).
+	 */
+	surface?: 'night' | 'paper';
 }
 
-const { title = 'Kdee Wishlist' } = Astro.props;
+const { title = 'Kdee Wishlist', surface = 'night' } = Astro.props;
+const themeColor = surface === 'paper' ? '#e6dcc8' : '#151714'; // paper-aged / night
 ---
 
 <html lang="es">
@@ -15,8 +21,8 @@ const { title = 'Kdee Wishlist' } = Astro.props;
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
 		<meta name="viewport" content="width=device-width" />
-		<!-- Color de la barra de estado / navegador (≈ parte superior del hero) -->
-		<meta name="theme-color" content="#151714" />
+		<!-- Color de la barra de estado / navegador (≈ parte superior de la página) -->
+		<meta name="theme-color" content={themeColor} />
 		<meta name="generator" content={Astro.generator} />
 		<Font cssVariable="--alte-haas" preload />
 		<Font cssVariable="--king-kendrick" preload />
@@ -24,13 +30,19 @@ const { title = 'Kdee Wishlist' } = Astro.props;
 		<!-- Marca que hay JS antes del primer pintado (ver .js en global.css) -->
 		<script is:inline>
 			document.documentElement.classList.add('js');
+			// Si la página llega con una transición de página, se marca con data-vt
+			// para que lo que ya anima la transición no anime de nuevo (in-data-vt:)
+			addEventListener('pagereveal', (e) => {
+				if (e.viewTransition) document.documentElement.setAttribute('data-vt', '');
+			});
 		</script>
 	</head>
 	<!--
-		Fondo oscuro en <body>: Safari en iPhone toma este color para la barra de estado.
-		El fondo papel (bg-bg) va en <main> de cada página.
+		El fondo de <body> es el que Safari en iPhone toma para la barra de estado:
+		oscuro sobre la foto del inicio, papel en las páginas claras.
+		El fondo de cada sección va en <main> de cada página.
 	-->
-	<body class="bg-night text-text antialiased">
+	<body class:list={['text-text antialiased', surface === 'paper' ? 'bg-paper-aged' : 'bg-night']}>
 		<slot />
 		<script>
 			import '../scripts/motion';

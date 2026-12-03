@@ -5,6 +5,9 @@
  * Todo el movimiento va por GSAP (src/scripts/motion.ts). Sin JS sigue siendo
  * un enlace normal a `href`.
  */
+import { Image } from "astro:assets";
+import cover from "../assets/images/champion.jpg";
+
 interface Props {
   href?: string;
   label?: string;
@@ -27,6 +30,8 @@ const grooves = [
 ---
 
 <a href={href} class="vinyl-cta" aria-label="Ver wishlist" data-vinyl-cta>
+  <!-- Disco asomando del sobre: el sobre (portada) va encima, el vinilo sale a la derecha -->
+  <span class="record">
   <span class="vinyl" data-vinyl>
     <svg class="vinyl-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
       <defs>
@@ -61,7 +66,40 @@ const grooves = [
       <circle cx="50" cy="50" r="49" fill={`url(#${sheenId})`} pointer-events="none" />
     </svg>
   </span>
-  <span class="vinyl-text" data-vinyl-text>{label}</span>
+  <!-- Sobre: portada de "Champion" (decorativa, el enlace ya tiene aria-label) -->
+  <Image
+    src={cover}
+    alt=""
+    aria-hidden="true"
+    widths={[128, 192, 264]}
+    sizes="(min-width: 48rem) 88px, 64px"
+    loading="eager"
+    class="sleeve"
+  />
+  </span>
+  <!--
+    Texto en la sans del sitio (como el menú) + flecha, sobre una barra negra
+    recta: el mismo lenguaje de la barra de censura de las polaroids.
+  -->
+  <span class="vinyl-text" data-vinyl-text>
+    {label}
+    <svg
+      class="vinyl-arrow"
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      focusable="false"
+      data-vinyl-arrow
+    >
+      <path
+        d="M8 2.5v10.5M3.5 8.5 8 13l4.5-4.5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </span>
 </a>
 
 <style>
@@ -84,11 +122,41 @@ const grooves = [
     outline-offset: 6px;
   }
 
-  .vinyl {
+  /*
+    --s = tamaño del sobre. El disco mide un poco menos (como uno real dentro
+    de su funda) y asoma la mitad hacia la derecha; en hover GSAP lo saca un
+    poco más (x en el script).
+  */
+  .record {
+    --s: 64px;
+    position: relative;
     display: block;
     flex: none;
-    width: 64px;
-    height: 64px;
+    width: calc(var(--s) * 1.47);
+    height: var(--s);
+  }
+
+  .vinyl {
+    position: absolute;
+    top: calc(var(--s) * 0.03);
+    left: calc(var(--s) * 0.5);
+    display: block;
+    width: calc(var(--s) * 0.94);
+    height: calc(var(--s) * 0.94);
+  }
+
+  .sleeve {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 1;
+    display: block;
+    width: var(--s);
+    height: var(--s);
+    object-fit: cover;
+    /* sombra corta sobre el disco + borde de luz casi invisible, como cartón */
+    box-shadow: 2px 0 6px rgb(0 0 0 / 0.45);
+    outline: 1px solid rgb(255 255 255 / 0.08);
+    outline-offset: -1px;
   }
 
   .vinyl-svg {
@@ -104,18 +172,60 @@ const grooves = [
   }
 
   .vinyl-text {
-    font-family: var(--king-kendrick);
-    font-size: 22px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--alte-haas);
+    font-weight: 700;
+    font-size: 14px;
     line-height: 1;
-    letter-spacing: normal;
-    text-transform: lowercase;
-    color: #fff;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fff; /* en hover pasa a faded green (GSAP) */
+
+    /*
+      Barra recta, como la de censura, del color del vinilo: el tono que se ve
+      con los surcos encima (#1f1f1f), no el fondo del disco (#0d0d0d, casi negro)
+    */
+    padding: 0.8em 1.1em;
+    background-color: #1f1f1f;
+    /*
+      Reflejo como el del vinilo (mismas paradas, más tenue para que la barra
+      no se vea gris). El degradado es un 10% más ancho que la barra: en hover
+      se corre solo ese 10%, un desliz mínimo y lento del brillo.
+    */
+    background-image: linear-gradient(
+      120deg,
+      rgb(255 255 255 / 0) 0%,
+      rgb(255 255 255 / 0.07) 38%,
+      rgb(255 255 255 / 0) 50%,
+      rgb(255 255 255 / 0.035) 72%,
+      rgb(255 255 255 / 0) 100%
+    );
+    background-size: 110% 100%;
+    background-position: 0% 0;
+    transition: background-position 1.4s var(--ease-expo);
+  }
+
+  .vinyl-cta:hover .vinyl-text,
+  .vinyl-cta:focus-visible .vinyl-text {
+    background-position: 100% 0;
+  }
+
+  .vinyl-arrow {
+    display: block;
+    flex: none;
+    width: 16px;
+    height: 16px;
   }
 
   @media (min-width: 48rem) {
-    .vinyl {
-      width: 88px;
-      height: 88px;
+    .record {
+      --s: 88px;
+    }
+
+    .vinyl-text {
+      font-size: 16px;
     }
   }
 </style>
@@ -123,6 +233,7 @@ const grooves = [
 <script>
   import { gsap, lenis } from "../scripts/motion";
 
+  const TEXT_COLOR = "#ffffff"; // color del texto en reposo
   const HOVER_COLOR = "#8a9a7e"; // faded green, el mismo acento del header
 
   /** Inicializa un CTA y devuelve el contexto de GSAP para limpiarlo. */
@@ -130,6 +241,7 @@ const grooves = [
     const vinyl = root.querySelector<HTMLElement>("[data-vinyl]");
     const disc = root.querySelector<SVGGElement>("[data-vinyl-disc]");
     const text = root.querySelector<HTMLElement>("[data-vinyl-text]");
+    const arrow = root.querySelector<SVGSVGElement>("[data-vinyl-arrow]");
     if (!vinyl || !disc || !text) return null;
 
     const mm = gsap.matchMedia();
@@ -155,6 +267,12 @@ const grooves = [
             })
           : null;
 
+        // Fuera de pantalla el disco no gira: no se gasta nada en redibujarlo
+        const visibility = spin
+          ? new IntersectionObserver(([entry]) => spin.paused(!entry.isIntersecting))
+          : null;
+        visibility?.observe(root);
+
         const setSpeed = (timeScale: number) => {
           if (!spin) return;
           gsap.killTweensOf(spin); // corta cualquier aceleración/burst previo
@@ -167,6 +285,7 @@ const grooves = [
           setSpeed(6);
           gsap.to(vinyl, { x: 6, duration: 0.3, ease: "power2.out", overwrite: "auto" });
           gsap.to(text, { color: HOVER_COLOR, duration: 0.3, ease: "power2.out", overwrite: "auto" });
+          if (arrow && motion) gsap.to(arrow, { y: 3, duration: 0.3, ease: "power2.out", overwrite: "auto" });
         };
 
         const leave = () => {
@@ -174,7 +293,8 @@ const grooves = [
           active = false;
           setSpeed(1);
           gsap.to(vinyl, { x: 0, duration: 0.3, ease: "power2.out", overwrite: "auto" });
-          gsap.to(text, { color: "#ffffff", duration: 0.3, ease: "power2.out", overwrite: "auto" });
+          gsap.to(text, { color: TEXT_COLOR, duration: 0.3, ease: "power2.out", overwrite: "auto" });
+          if (arrow && motion) gsap.to(arrow, { y: 0, duration: 0.3, ease: "power2.out", overwrite: "auto" });
         };
 
         // No salir del estado activo si el mouse se va pero el foco sigue (y viceversa)
@@ -217,6 +337,7 @@ const grooves = [
 
         // Al cambiar la preferencia de movimiento (o al hacer revert) se limpia todo
         return () => {
+          visibility?.disconnect();
           root.removeEventListener("mouseenter", enter);
           root.removeEventListener("mouseleave", onMouseLeave);
           root.removeEventListener("focus", enter);

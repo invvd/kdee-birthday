@@ -1,0 +1,196 @@
+---
+/**
+ * Página de cada regalo: /wishlist/{id}/
+ * La polaroid lleva el mismo view-transition-name que en la grilla, así al
+ * abrirla desde el inicio se agranda hasta aquí (y vuelve al regresar).
+ */
+import Layout from "../../layouts/Layout.astro";
+import Header from "../../components/Header.astro";
+import Polaroid from "../../components/Polaroid.astro";
+import PolaroidCard from "../../components/PolaroidCard.astro";
+import {
+  formatPrice,
+  getWishlist,
+  polaroidStyle,
+  polaroidTransitionName,
+  type WishlistEntry,
+} from "../../lib/wishlist";
+
+export async function getStaticPaths() {
+  const items = await getWishlist();
+  return items.map((entry, index) => ({
+    params: { id: entry.id },
+    props: { entry, index, items },
+  }));
+}
+
+interface Props {
+  entry: WishlistEntry;
+  index: number;
+  items: WishlistEntry[];
+}
+
+const { entry, index, items } = Astro.props;
+const { name, price, image, url, category, note, description, purchased } =
+  entry.data;
+const formattedPrice = formatPrice(price);
+
+// Misma inclinación y volteo que en la grilla, para que la transición calce
+const { tilt, flip } = polaroidStyle(index);
+
+// Otros regalos pendientes, siguiendo el orden de la lista desde este
+const others = [...items.slice(index + 1), ...items.slice(0, index)]
+  .filter((e) => !e.data.purchased)
+  .slice(0, 4);
+
+// Entrada del texto: cada bloque un poco después del anterior
+// (aquí más rápida que en el inicio: parte al tiro y dura 0.6s en vez de 0.9s)
+const delay = (i: number) =>
+  `animation-delay: ${i * 40}ms; animation-duration: 0.6s`;
+---
+
+<Layout title={`${name} · Kdee Wishlist`} surface="paper">
+  <Header tone="dark" />
+
+  <main class="bg-paper min-h-screen px-6 pt-28 pb-24 md:px-10 md:pt-36 md:pb-32">
+    <div class="mx-auto max-w-6xl">
+      <a
+        href="/#wishlist"
+        class="inline-flex animate-fade-up items-center gap-2 text-sm font-bold tracking-[0.08em] text-text-muted uppercase transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none"
+        style={delay(0)}
+      >
+        <span aria-hidden="true">←</span> Volver a la lista
+      </a>
+
+      <article class="mt-10 grid items-center gap-12 md:mt-14 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-16 lg:gap-24">
+        <!-- Polaroid grande: sin animación propia si llega con la transición de página -->
+        <div
+          class="mx-auto w-full max-w-sm rotate-(--tilt) md:max-w-none"
+          style={`--tilt: ${tilt}deg`}
+        >
+          <div
+            class="animate-fade-up in-data-vt:animate-none"
+            style={`view-transition-name: ${polaroidTransitionName(entry.id)}`}
+          >
+            <!-- La sombra va dentro: el blur de la animación de entrada no la pisa -->
+            <div class="drop-shadow-[0_18px_30px_rgba(43,40,37,0.18)]">
+            <Polaroid
+              name={name}
+              image={image}
+              purchased={purchased}
+              flip={flip}
+              widths={[480, 720, 960]}
+              sizes="(min-width: 768px) 40vw, 90vw"
+              captionAs="p"
+              captionHidden
+              eager
+            />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          {
+            category && (
+              <p
+                class="animate-fade-up text-xs font-bold tracking-[0.12em] text-faded-green uppercase md:text-sm"
+                style={delay(1)}
+              >
+                {category}
+              </p>
+            )
+          }
+
+          <h1
+            class:list={[
+              "mt-3 animate-fade-up font-graffiti text-6xl leading-[0.95] text-ink md:text-7xl lg:text-8xl",
+              purchased && "text-ink/50",
+            ]}
+            style={delay(2)}
+          >
+            {name}
+          </h1>
+
+          {
+            formattedPrice && (
+              <p
+                class="mt-6 animate-fade-up text-2xl font-bold text-text md:text-3xl"
+                style={delay(3)}
+              >
+                {formattedPrice}
+              </p>
+            )
+          }
+
+          {
+            (note || description) && (
+              <div
+                class="mt-6 max-w-prose animate-fade-up space-y-3 text-base leading-relaxed text-text md:text-lg"
+                style={delay(4)}
+              >
+                {note && <p class="font-bold">{note}</p>}
+                {description && <p class="text-text-muted">{description}</p>}
+              </div>
+            )
+          }
+
+          <div class="mt-10 animate-fade-up" style={delay(5)}>
+            {
+              purchased ? (
+                // Mismo lenguaje que la barra de censura de la polaroid
+                <p class="inline-block -rotate-2 bg-censor px-5 py-3 text-sm font-bold tracking-[0.12em] text-polaroid uppercase">
+                  Ya comprado · gracias
+                </p>
+              ) : url ? (
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="group/buy inline-flex items-center gap-3 bg-ink px-7 py-4 text-sm font-bold tracking-[0.08em] text-polaroid uppercase transition-colors duration-500 ease-expo hover:bg-faded-green focus-visible:bg-faded-green focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+                >
+                  Ver en la tienda
+                  <span
+                    aria-hidden="true"
+                    class="transition-transform duration-500 ease-expo group-hover/buy:translate-x-0.5 group-hover/buy:-translate-y-0.5"
+                  >
+                    ↗
+                  </span>
+                  <span class="sr-only">(se abre en otra pestaña)</span>
+                </a>
+              ) : (
+                <p class="text-sm text-text-muted">
+                  Sin link: búscalo donde más te acomode.
+                </p>
+              )
+            }
+          </div>
+        </div>
+      </article>
+
+      {
+        others.length > 0 && (
+          <section class="mt-28 md:mt-40" aria-labelledby="others-title">
+            <h2
+              id="others-title"
+              class="font-graffiti text-4xl leading-none text-ink md:text-6xl"
+              data-reveal
+            >
+              Otros regalos
+            </h2>
+
+            <ul class="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-14 md:grid-cols-4 md:gap-x-8">
+              {others.map((other, i) => (
+                <li data-reveal data-reveal-delay={String(i * 0.06)}>
+                  <PolaroidCard
+                    entry={other}
+                    {...polaroidStyle(items.indexOf(other))}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+    </div>
+  </main>
+</Layout>

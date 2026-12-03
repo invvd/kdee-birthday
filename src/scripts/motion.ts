@@ -1,19 +1,22 @@
 /**
- * Motor de movimiento del sitio: Lenis (scroll con inercia) + GSAP/ScrollTrigger.
+ * Motor de movimiento del sitio: Lenis (scroll con inercia) + GSAP.
  *
  * Reveals al hacer scroll, sin escribir JS:
  *   <div data-reveal>…</div>                 aparece al entrar en pantalla
  *   <div data-reveal data-reveal-delay="0.2">  con retraso (segundos)
  *   <ul data-reveal-stagger>…</ul>           sus hijos aparecen uno tras otro
  *
- * Para animaciones a medida, importa `gsap` y `ScrollTrigger` desde este archivo
- * (ya vienen registrados y sincronizados con Lenis).
+ * Para animaciones a medida, importa `gsap` y `lenis` desde este archivo.
+ *
+ * Los reveals usan IntersectionObserver (nativo del navegador) en vez de
+ * ScrollTrigger: hacen lo mismo y la página carga ~40 KB menos de JS.
+ * Si algún día hace falta animar ligado al scroll (parallax, pin…), se agrega:
+ *   import { ScrollTrigger } from 'gsap/ScrollTrigger';
+ *   gsap.registerPlugin(ScrollTrigger);
+ *   lenis?.on('scroll', ScrollTrigger.update);
  */
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-
-gsap.registerPlugin(ScrollTrigger);
 
 // Misma sensación que --ease-expo del CSS: arranca rápido, frena muy suave
 gsap.defaults({ ease: 'expo.out', duration: 0.9 });
@@ -28,8 +31,7 @@ if (!reduceMotion) {
 		anchors: true, // los enlaces #ancla también se deslizan con Lenis
 	});
 
-	// Un solo reloj para todo: GSAP mueve a Lenis y Lenis avisa a ScrollTrigger
-	lenis.on('scroll', ScrollTrigger.update);
+	// Un solo reloj para todo: el de GSAP también mueve a Lenis
 	gsap.ticker.add((time) => lenis?.raf(time * 1000));
 	gsap.ticker.lagSmoothing(0);
 }
@@ -44,23 +46,29 @@ function initReveals() {
 		return;
 	}
 
-	gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => {
-		gsap.fromTo(el, hidden, {
-			...shown,
-			delay: Number(el.dataset.revealDelay ?? 0),
-			scrollTrigger: { trigger: el, start: 'top 85%', once: true },
-		});
-	});
+	// Cada elemento anima una sola vez, cuando su borde superior pasa el 85% de la pantalla
+	const observer = new IntersectionObserver(
+		(entries) => {
+			for (const { isIntersecting, target } of entries) {
+				if (!isIntersecting) continue;
+				observer.unobserve(target);
+				const el = target as HTMLElement;
 
-	gsap.utils.toArray<HTMLElement>('[data-reveal-stagger]').forEach((group) => {
-		gsap.fromTo(group.children, hidden, {
-			...shown,
-			stagger: 0.08,
-			scrollTrigger: { trigger: group, start: 'top 85%', once: true },
-		});
-	});
+				if (el.hasAttribute('data-reveal-stagger')) {
+					gsap.fromTo(el.children, hidden, { ...shown, stagger: 0.08 });
+				} else {
+					gsap.fromTo(el, hidden, { ...shown, delay: Number(el.dataset.revealDelay ?? 0) });
+				}
+			}
+		},
+		{ rootMargin: '0px 0px -15% 0px' },
+	);
+
+	document
+		.querySelectorAll('[data-reveal], [data-reveal-stagger]')
+		.forEach((el) => observer.observe(el));
 }
 
 initReveals();
 
-export { gsap, ScrollTrigger };
+export { gsap };

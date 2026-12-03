@@ -22,6 +22,8 @@ const wishlist = defineCollection({
 			category: z.string().optional(),
 			/** Nota manuscrita opcional: talla, color, modelo… */
 			note: z.string().optional(),
+			/** Texto más largo para la página del regalo: por qué lo quiero, detalles… */
+			description: z.string().optional(),
 			/** Cuando alguien ya lo compró: se tacha con la barra negra */
 			purchased: z.boolean().default(false),
 		}),
