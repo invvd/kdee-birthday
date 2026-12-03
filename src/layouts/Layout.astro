@@ -1,22 +1,22 @@
 ---
-import { Font } from 'astro:assets';
-import '../styles/global.css';
+import { Font } from "astro:assets";
+import "../styles/global.css";
 
 interface Props {
-	title?: string;
-	/**
-	 * Superficie de arriba de la página, para la barra de estado de iPhone:
-	 * "night" = foto oscura (inicio), "paper" = papel claro (página de un regalo).
-	 */
-	surface?: 'night' | 'paper';
-	/** Texto de la vista previa al compartir el link (WhatsApp, Instagram, X…) */
-	description?: string;
+  title?: string;
+  /**
+   * Superficie de arriba de la página, para la barra de estado de iPhone:
+   * "night" = foto oscura (inicio), "paper" = papel claro (página de un regalo).
+   */
+  surface?: "night" | "paper";
+  /** Texto de la vista previa al compartir el link (WhatsApp, Instagram, X…) */
+  description?: string;
 }
 
 const {
-	title = 'Kdee Wishlist',
-	surface = 'night',
-	description = 'La wishlist de Kdee: los regalos que me gustaría recibir.',
+  title = "kdee.",
+  surface = "night",
+  description = "kdee's page",
 } = Astro.props;
 
 /*
@@ -24,65 +24,72 @@ const {
   Las redes exigen URLs absolutas: salen de `site` en astro.config.mjs.
   Sin `site`, quedan relativas y algunas apps no muestran la imagen.
 */
-const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href : path);
-const ogImage = absolute('/og.jpg');
+const absolute = (path: string) =>
+  Astro.site ? new URL(path, Astro.site).href : path;
+const ogImage = absolute("/og.jpg");
 const pageUrl = absolute(Astro.url.pathname);
-const themeColor = surface === 'paper' ? '#e6dcc8' : '#151714'; // paper-aged / night
+const themeColor = surface === "paper" ? "#e6dcc8" : "#151714"; // paper-aged / night
 ---
 
 <html lang="es">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" sizes="48x48" />
-		<!-- Ícono al guardar la página en la pantalla de inicio del iPhone -->
-		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-		<!-- Favicons generados desde el logo: scripts/favicon/ -->
-		<meta name="viewport" content="width=device-width" />
-		<!-- Color de la barra de estado / navegador (≈ parte superior de la página) -->
-		<meta name="theme-color" content={themeColor} />
-		<meta name="generator" content={Astro.generator} />
-		<Font cssVariable="--alte-haas" preload />
-		<Font cssVariable="--king-kendrick" preload />
-		<title>{title}</title>
-		<meta name="description" content={description} />
-		{Astro.site && <link rel="canonical" href={pageUrl} />}
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <!-- Ícono al guardar la página en la pantalla de inicio del iPhone -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Favicons generados desde el logo: scripts/favicon/ -->
+    <meta name="viewport" content="width=device-width" />
+    <!-- Color de la barra de estado / navegador (≈ parte superior de la página) -->
+    <meta name="theme-color" content={themeColor} />
+    <meta name="generator" content={Astro.generator} />
+    <Font cssVariable="--alte-haas" preload />
+    <Font cssVariable="--king-kendrick" preload />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {Astro.site && <link rel="canonical" href={pageUrl} />}
 
-		<!-- Vista previa al compartir (Open Graph + X/Twitter) -->
-		<meta property="og:type" content="website" />
-		<meta property="og:site_name" content="Kdee Wishlist" />
-		<meta property="og:locale" content="es_CL" />
-		<meta property="og:title" content={title} />
-		<meta property="og:description" content={description} />
-		{Astro.site && <meta property="og:url" content={pageUrl} />}
-		<meta property="og:image" content={ogImage} />
-		<meta property="og:image:type" content="image/jpeg" />
-		<meta property="og:image:width" content="1200" />
-		<meta property="og:image:height" content="630" />
-		<meta property="og:image:alt" content="Kdee. sentado en unas escaleras" />
-		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:title" content={title} />
-		<meta name="twitter:description" content={description} />
-		<meta name="twitter:image" content={ogImage} />
-		<!-- Marca que hay JS antes del primer pintado (ver .js en global.css) -->
-		<script is:inline>
-			document.documentElement.classList.add('js');
-			// Si la página llega con una transición de página, se marca con data-vt
-			// para que lo que ya anima la transición no anime de nuevo (in-data-vt:)
-			addEventListener('pagereveal', (e) => {
-				if (e.viewTransition) document.documentElement.setAttribute('data-vt', '');
-			});
-		</script>
-	</head>
-	<!--
+    <!-- Vista previa al compartir (Open Graph + X/Twitter) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="KDEE." />
+    <meta property="og:locale" content="es_CL" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {Astro.site && <meta property="og:url" content={pageUrl} />}
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kdee. sentado en unas escaleras" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <!-- Marca que hay JS antes del primer pintado (ver .js en global.css) -->
+    <script is:inline>
+      document.documentElement.classList.add("js");
+      // Si la página llega con una transición de página, se marca con data-vt
+      // para que lo que ya anima la transición no anime de nuevo (in-data-vt:)
+      addEventListener("pagereveal", (e) => {
+        if (e.viewTransition)
+          document.documentElement.setAttribute("data-vt", "");
+      });
+    </script>
+  </head>
+  <!--
 		El fondo de <body> es el que Safari en iPhone toma para la barra de estado:
 		oscuro sobre la foto del inicio, papel en las páginas claras.
 		El fondo de cada sección va en <main> de cada página.
 	-->
-	<body class:list={['text-text antialiased', surface === 'paper' ? 'bg-paper-aged' : 'bg-night']}>
-		<slot />
-		<script>
-			import '../scripts/motion';
-		</script>
-	</body>
+  <body
+    class:list={[
+      "text-text antialiased",
+      surface === "paper" ? "bg-paper-aged" : "bg-night",
+    ]}
+  >
+    <slot />
+    <script>
+      import "../scripts/motion";
+    </script>
+  </body>
 </html>
