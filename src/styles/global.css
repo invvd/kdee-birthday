@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Coolvetica es la sans por defecto del proyecto (Tailwind la aplica a <html>) */
+  --font-sans: var(--coolvetica);
+  /* King Kendrick, estilo graffiti: usar con la clase `font-graffiti` */
+  --font-graffiti: var(--king-kendrick);
+}

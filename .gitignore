@@ -22,3 +22,6 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# fuentes con licencia (no redistribuir)
+src/assets/fonts/
