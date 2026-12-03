@@ -1,0 +1,49 @@
+# Wishlist de KDEE
+#
+# ⚠️ Estos regalos son EJEMPLOS para ver el diseño: reemplázalos por los reales.
+#
+# Cada regalo empieza con "- id:" (único, sin espacios) y puede llevar:
+#   name:       nombre del regalo (obligatorio)
+#   price:      precio en pesos, sin puntos ni signo: 189990
+#   image:      foto, guardada en src/assets/wishlist/ → ../assets/wishlist/archivo.jpg
+#   url:        link a la tienda (https://…)
+#   category:   etiqueta corta: música, ropa, estudio…
+#   note:       nota: talla, color, modelo…
+#   purchased:  true cuando alguien ya lo compró (se tacha con la barra negra)
+#
+# El orden de este archivo es el orden en la página (los comprados van al final).
+
+- id: audifonos-estudio
+  name: Audífonos de estudio
+  price: 189990
+  category: estudio
+  note: cerrados, para grabar
+
+- id: vinilo
+  name: Un vinilo
+  price: 34990
+  category: música
+  note: el que tú elijas
+
+- id: polaron-negro
+  name: Polerón negro oversize
+  price: 49990
+  category: ropa
+  note: talla L
+
+- id: camara-analogica
+  name: Cámara analógica
+  price: 120000
+  category: foto
+  purchased: true
+
+- id: zapatillas
+  name: Zapatillas blancas
+  price: 89990
+  category: ropa
+  note: talla 42
+
+- id: microfono
+  name: Micrófono condensador
+  price: 159990
+  category: estudio

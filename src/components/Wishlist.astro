@@ -1,0 +1,129 @@
+---
+import { getCollection } from "astro:content";
+import PolaroidCard from "./PolaroidCard.astro";
+import wishlistSource from "../data/wishlist.yaml?raw";
+
+// Astro devuelve las entradas ordenadas por id; se reordenan según aparecen en el YAML
+const yamlOrder = [
+  ...wishlistSource.matchAll(/^-\s+id:\s*["']?([^"'\s#]+)/gm),
+].map((m) => m[1]);
+const position = (id: string) => {
+  const i = yamlOrder.indexOf(id);
+  return i === -1 ? Infinity : i;
+};
+const entries = (await getCollection("wishlist")).sort(
+  (a, b) => position(a.id) - position(b.id),
+);
+
+// Pendientes primero, comprados al final; dentro de cada grupo se respeta el orden del YAML
+const items = [
+  ...entries.filter((e) => !e.data.purchased),
+  ...entries.filter((e) => e.data.purchased),
+];
+
+const pending = items.filter((e) => !e.data.purchased).length;
+const bought = items.length - pending;
+
+// Inclinaciones fijas (no aleatorias) para que no cambien en cada build
+const tilts = [-2, 1.5, -1, 2, -1.5, 1];
+// Marcos volteados: patrón de 5 para que no coincida con 2, 3 ni 4 columnas
+const flips = [false, true, true, false, true];
+---
+
+<!-- El wrapper lleva la sombra: si fuera en la sección, la máscara la cortaría -->
+<div class="wishlist-wrap">
+<!-- Franja de fibras: asoma sobre el borde rasgado, detrás del papel -->
+<div class="torn-fibers" aria-hidden="true"></div>
+<section
+  id="wishlist"
+  class="px-6 pb-24 md:px-10 md:pb-32"
+  aria-labelledby="wishlist-title"
+>
+  <div class="mx-auto max-w-7xl">
+    <header class="mb-14 flex flex-wrap items-end justify-between gap-6 md:mb-20">
+      <div data-reveal>
+        <h2
+          id="wishlist-title"
+          class="font-graffiti text-6xl leading-none text-ink md:text-8xl"
+        >
+          La lista
+        </h2>
+      </div>
+      <p class="text-sm text-text-muted" data-reveal data-reveal-delay="0.1">
+        {pending} {pending === 1 ? "pendiente" : "pendientes"}
+        {bought > 0 &&
+          ` · ${bought} ${bought === 1 ? "ya comprado" : "ya comprados"}`}
+      </p>
+    </header>
+
+    {items.length > 0 ? (
+      <ul class="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-8 md:gap-y-14 lg:grid-cols-4">
+        {items.map((entry, i) => (
+          <li data-reveal data-reveal-delay={String((i % 4) * 0.06)}>
+            <PolaroidCard
+              item={entry.data}
+              tilt={tilts[i % tilts.length]}
+              flip={flips[i % flips.length]}
+            />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="text-text-muted">La lista está vacía por ahora.</p>
+    )}
+  </div>
+</section>
+</div>
+
+<style>
+  /*
+    Transición de papel rasgado sobre el hero:
+    - el wrapper sube 70px sobre la foto y proyecta la sombra hacia arriba sobre
+      las dos capas (fibras + papel); la sombra va aquí y no en un elemento con
+      máscara, porque la máscara la cortaría
+    - las máscaras (public/textures/torn-edge.webp y torn-fibers.webp, generadas
+      a 3× por scripts/torn-edge/generate.py para que se vean nítidas en iPhone) se usan a
+      tamaño fijo 1440×70 con repeat-x: no se estiran en móvil y su ruido y su
+      forma se repiten sin costura cada 1440px. Ambas parten en x = 0 para que
+      las fibras sigan exactamente el borde del papel.
+  */
+  .wishlist-wrap {
+    position: relative;
+    z-index: 1;
+    margin-top: -70px; /* sube el papel sobre la foto */
+    filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, 0.35));
+  }
+
+  /* Fibras: blanco más puro que el papel, borde más deshilachado y ~9px más arriba */
+  .torn-fibers {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 70px;
+    background-color: #fbf9f4;
+    -webkit-mask: url("/textures/torn-fibers.webp") 0 0 / 1440px 70px repeat-x;
+    mask: url("/textures/torn-fibers.webp") 0 0 / 1440px 70px repeat-x;
+  }
+
+  /*
+    Papel texturado: public/textures/paper.webp es una baldosa de 1200px sin
+    costuras (luz aplanada y bordes fundidos), mostrada a 600px para que se vea
+    nítida en pantallas retina. Multiply la tiñe con el color de fondo.
+    La máscara recorta esta misma sección, así la textura sigue continua.
+  */
+  #wishlist {
+    position: relative; /* se pinta encima de la franja de fibras */
+    padding-top: 120px;
+    background-color: #f2ede3;
+    background-image: url("/textures/paper.webp");
+    background-blend-mode: multiply;
+    background-size: 600px; /* repítela en vez de estirarla */
+
+    /* capa 1: borde rasgado en los primeros 70px | capa 2: todo lo demás visible */
+    -webkit-mask:
+      url("/textures/torn-edge.webp") 0 0 / 1440px 70px repeat-x,
+      linear-gradient(#000 0 0) 0 70px / 100% calc(100% - 70px) no-repeat;
+    mask:
+      url("/textures/torn-edge.webp") 0 0 / 1440px 70px repeat-x,
+      linear-gradient(#000 0 0) 0 70px / 100% calc(100% - 70px) no-repeat;
+  }
+</style>

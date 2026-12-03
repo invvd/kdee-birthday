@@ -1,11 +1,7 @@
 ---
 import MenuIcon from "../icons/menu.svg";
 
-const links = [
-  { label: "Inicio", href: "/" },
-  { label: "Wishlist", href: "#wishlist" },
-  { label: "Contacto", href: "#contacto" },
-];
+const links = [{ label: "Wishlist", href: "#wishlist" }];
 
 // El header entra justo después del texto del hero
 const baseDelay = 300;
@@ -33,7 +29,7 @@ const baseDelay = 300;
         >
           <a
             href={href}
-            class="text-base font-bold tracking-[0.06em] text-white uppercase transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none"
+            class="text-base font-bold text-white uppercase transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none"
           >
             {label}
           </a>
@@ -78,25 +74,23 @@ const baseDelay = 300;
     inert
     data-menu-panel
   >
-    <div
-      class="absolute inset-x-0 top-0 flex h-dvh flex-col justify-end px-6 pt-28 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-10"
-    >
-    <ul class="flex flex-col gap-2">
-      {links.map(({ label, href }, i) => (
-        <li class="overflow-hidden" style={`--i: ${i}`}>
-          <a
-            href={href}
-            class="flex translate-y-full items-baseline gap-4 py-1 text-5xl font-bold tracking-tight text-white uppercase transition-[translate,color] duration-700 ease-expo group-data-open:translate-y-0 group-data-open:[transition-delay:calc(250ms+var(--i)*80ms),0ms] hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none md:text-7xl"
-            data-menu-link
-          >
-            <span class="text-sm font-normal tracking-normal text-white/50 md:text-base">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            {label}
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div class="absolute inset-x-0 top-0 flex h-dvh flex-col justify-end px-6 pt-28 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-10">
+      <ul class="flex flex-col gap-2">
+        {links.map(({ label, href }, i) => (
+          <li class="overflow-hidden" style={`--i: ${i}`}>
+            <a
+              href={href}
+              class="flex translate-y-full items-baseline gap-4 py-1 text-5xl font-bold tracking-tight text-white uppercase transition-[translate,color] duration-700 ease-expo group-data-open:translate-y-0 group-data-open:[transition-delay:calc(250ms+var(--i)*80ms),0ms] hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none md:text-7xl"
+              data-menu-link
+            >
+              <span class="text-sm font-normal tracking-normal text-white/50 md:text-base">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   </div>
 </header>
@@ -105,7 +99,8 @@ const baseDelay = 300;
   import { lenis } from "../scripts/motion";
 
   const header = document.querySelector<HTMLElement>("[data-header]");
-  const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+  const toggle =
+    document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
   const panel = document.querySelector<HTMLElement>("[data-menu-panel]");
   const desktop = window.matchMedia("(min-width: 1024px)");
 
@@ -126,7 +121,9 @@ const baseDelay = 300;
       }
 
       if (open) {
-        panel.querySelector<HTMLElement>("[data-menu-link]")?.focus({ preventScroll: true });
+        panel
+          .querySelector<HTMLElement>("[data-menu-link]")
+          ?.focus({ preventScroll: true });
       } else if (restoreFocus) {
         toggle.focus({ preventScroll: true });
       }
@@ -135,9 +132,13 @@ const baseDelay = 300;
     toggle.addEventListener("click", () => setOpen(!isOpen()));
 
     // Al tocar un enlace se cierra y la navegación / el scroll a la sección sigue normal
-    panel.querySelectorAll("[data-menu-link]").forEach((link) =>
-      link.addEventListener("click", () => setOpen(false, { restoreFocus: false })),
-    );
+    panel
+      .querySelectorAll("[data-menu-link]")
+      .forEach((link) =>
+        link.addEventListener("click", () =>
+          setOpen(false, { restoreFocus: false }),
+        ),
+      );
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && isOpen()) setOpen(false);

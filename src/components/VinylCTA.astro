@@ -1,0 +1,253 @@
+---
+/**
+ * CTA con vinilo animado: un disco que gira en reposo, acelera en hover/focus
+ * y da un giro rápido al hacer click mientras baja a la sección.
+ * Todo el movimiento va por GSAP (src/scripts/motion.ts). Sin JS sigue siendo
+ * un enlace normal a `href`.
+ */
+interface Props {
+  href?: string;
+  label?: string;
+}
+
+const { href = "#wishlist", label = "ver wishlist" } = Astro.props;
+
+// id único por instancia para el degradado del brillo
+const sheenId = `vinyl-sheen-${Math.random().toString(36).slice(2, 8)}`;
+
+// Surcos: círculos concéntricos entre el borde y la etiqueta (r = 17.5)
+const grooves = [
+  { r: 44, color: "#2a2a2a" },
+  { r: 39.5, color: "#1f1f1f" },
+  { r: 35, color: "#262626" },
+  { r: 30.5, color: "#1f1f1f" },
+  { r: 26, color: "#2a2a2a" },
+  { r: 21.5, color: "#1f1f1f" },
+];
+---
+
+<a href={href} class="vinyl-cta" aria-label="Ver wishlist" data-vinyl-cta>
+  <span class="vinyl" data-vinyl>
+    <svg class="vinyl-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={sheenId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity="0" />
+          <stop offset="0.38" stop-color="#fff" stop-opacity="0.12" />
+          <stop offset="0.5" stop-color="#fff" stop-opacity="0" />
+          <stop offset="0.72" stop-color="#fff" stop-opacity="0.06" />
+          <stop offset="1" stop-color="#fff" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+
+      <!-- Capa que gira: disco, surcos, etiqueta y texto -->
+      <g data-vinyl-disc>
+        <circle cx="50" cy="50" r="49" fill="#0d0d0d" />
+        {grooves.map(({ r, color }) => (
+          <circle cx="50" cy="50" r={r} fill="none" stroke={color} stroke-width="0.7" />
+        ))}
+        <circle cx="50" cy="50" r="17.5" fill="#F2EDE3" />
+        <text
+          class="vinyl-label"
+          x="50"
+          y="50"
+          text-anchor="middle"
+          dominant-baseline="central"
+          fill="#111111"
+        >KDEE.</text>
+        <circle cx="50" cy="50" r="1.6" fill="#0d0d0d" />
+      </g>
+
+      <!-- Brillo fijo encima: no gira con el disco -->
+      <circle cx="50" cy="50" r="49" fill={`url(#${sheenId})`} pointer-events="none" />
+    </svg>
+  </span>
+  <span class="vinyl-text" data-vinyl-text>{label}</span>
+</a>
+
+<style>
+  .vinyl-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 0.5rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .vinyl-cta:focus {
+    outline: none;
+  }
+
+  .vinyl-cta:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 6px;
+  }
+
+  .vinyl {
+    display: block;
+    flex: none;
+    width: 64px;
+    height: 64px;
+  }
+
+  .vinyl-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .vinyl-label {
+    font-family: var(--king-kendrick);
+    font-size: 9px;
+  }
+
+  .vinyl-text {
+    font-family: var(--king-kendrick);
+    font-size: 22px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: lowercase;
+    color: #fff;
+  }
+
+  @media (min-width: 48rem) {
+    .vinyl {
+      width: 88px;
+      height: 88px;
+    }
+  }
+</style>
+
+<script>
+  import { gsap, lenis } from "../scripts/motion";
+
+  const HOVER_COLOR = "#8a9a7e"; // faded green, el mismo acento del header
+
+  /** Inicializa un CTA y devuelve el contexto de GSAP para limpiarlo. */
+  function initVinylCTA(root: HTMLAnchorElement) {
+    const vinyl = root.querySelector<HTMLElement>("[data-vinyl]");
+    const disc = root.querySelector<SVGGElement>("[data-vinyl-disc]");
+    const text = root.querySelector<HTMLElement>("[data-vinyl-text]");
+    if (!vinyl || !disc || !text) return null;
+
+    const mm = gsap.matchMedia();
+
+    mm.add(
+      {
+        motion: "(prefers-reduced-motion: no-preference)",
+        reduce: "(prefers-reduced-motion: reduce)",
+      },
+      (context) => {
+        const { motion } = context.conditions as { motion: boolean; reduce: boolean };
+        let active = false; // hover o focus
+
+        // Reposo: un único tween infinito. svgOrigin en coordenadas del viewBox
+        // (centro = 50 50) para que el disco gire exactamente sobre su centro.
+        const spin = motion
+          ? gsap.to(disc, {
+              rotation: 360,
+              svgOrigin: "50 50",
+              duration: 10,
+              ease: "none",
+              repeat: -1,
+            })
+          : null;
+
+        const setSpeed = (timeScale: number) => {
+          if (!spin) return;
+          gsap.killTweensOf(spin); // corta cualquier aceleración/burst previo
+          gsap.to(spin, { timeScale, duration: 0.4, ease: "power2.out" });
+        };
+
+        const enter = () => {
+          if (active) return;
+          active = true;
+          setSpeed(6);
+          gsap.to(vinyl, { x: 6, duration: 0.3, ease: "power2.out", overwrite: "auto" });
+          gsap.to(text, { color: HOVER_COLOR, duration: 0.3, ease: "power2.out", overwrite: "auto" });
+        };
+
+        const leave = () => {
+          if (!active) return;
+          active = false;
+          setSpeed(1);
+          gsap.to(vinyl, { x: 0, duration: 0.3, ease: "power2.out", overwrite: "auto" });
+          gsap.to(text, { color: "#ffffff", duration: 0.3, ease: "power2.out", overwrite: "auto" });
+        };
+
+        // No salir del estado activo si el mouse se va pero el foco sigue (y viceversa)
+        const onMouseLeave = () => {
+          if (document.activeElement !== root || !root.matches(":focus-visible")) leave();
+        };
+        const onBlur = () => {
+          if (!root.matches(":hover")) leave();
+        };
+
+        const onClick = (event: MouseEvent) => {
+          const hash = root.hash;
+          const target = hash ? document.querySelector<HTMLElement>(hash) : null;
+          // Si la sección no existe, se deja el comportamiento normal del enlace
+          if (!target) return;
+
+          // GSAP está inicializado: el JS toma el control del scroll
+          event.preventDefault();
+
+          if (spin) {
+            gsap.killTweensOf(spin);
+            gsap
+              .timeline()
+              .to(spin, { timeScale: 15, duration: 0.2, ease: "power2.out" })
+              .to(spin, { timeScale: active ? 6 : 1, duration: 0.4, ease: "power2.inOut" });
+          }
+
+          if (lenis) {
+            lenis.scrollTo(target);
+          } else {
+            target.scrollIntoView({ behavior: motion ? "smooth" : "auto" });
+          }
+        };
+
+        root.addEventListener("mouseenter", enter);
+        root.addEventListener("mouseleave", onMouseLeave);
+        root.addEventListener("focus", enter);
+        root.addEventListener("blur", onBlur);
+        root.addEventListener("click", onClick);
+
+        // Al cambiar la preferencia de movimiento (o al hacer revert) se limpia todo
+        return () => {
+          root.removeEventListener("mouseenter", enter);
+          root.removeEventListener("mouseleave", onMouseLeave);
+          root.removeEventListener("focus", enter);
+          root.removeEventListener("blur", onBlur);
+          root.removeEventListener("click", onClick);
+        };
+      },
+    );
+
+    return mm;
+  }
+
+  type VinylContext = ReturnType<typeof gsap.matchMedia>;
+
+  let contexts: VinylContext[] = [];
+
+  function initAll() {
+    contexts = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-vinyl-cta]"))
+      .map(initVinylCTA)
+      .filter((mm): mm is VinylContext => mm !== null);
+  }
+
+  function revertAll() {
+    contexts.forEach((mm) => mm.revert());
+    contexts = [];
+  }
+
+  initAll();
+
+  // Si más adelante se activan las View Transitions de Astro (<ClientRouter />),
+  // los tweens se limpian antes de cambiar de página y se reinician después.
+  document.addEventListener("astro:before-swap", revertAll);
+  document.addEventListener("astro:after-swap", initAll);
+</script>

@@ -1,9 +1,10 @@
 ---
 import { Image } from "astro:assets";
 import heroImage from "../assets/images/hero.jpg";
+import VinylCTA from "./VinylCTA.astro";
 ---
 
-<section class="relative isolate flex h-svh items-center overflow-hidden bg-black">
+<section class="relative isolate flex h-screen items-center overflow-hidden bg-black">
   <!--
 		La imagen arranca invisible y un poco ampliada; cuando termina de cargar
 		(data-loaded) aparece desde negro y se asienta con un zoom lento.
@@ -42,8 +43,22 @@ import heroImage from "../assets/images/hero.jpg";
     aria-hidden="true"
     class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-linear-to-b from-black/50 to-transparent md:h-40"
   ></div>
+  <!--
+    Fade abajo: la foto se apaga en los últimos ~150px, donde el papel rasgado
+    de la sección wishlist se monta encima con su sombra.
+  -->
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[150px] bg-linear-to-b from-transparent to-black/40"
+  ></div>
 
   <div class="mx-auto w-full max-w-7xl px-6 md:px-10">
+    <p
+      class="mb-4 animate-fade-up text-sm text-white/70 uppercase font-bold"
+      style="animation-delay: 150ms"
+    >
+      kdee.
+    </p>
     <h1
       class="animate-fade-up font-graffiti text-7xl leading-none text-white md:text-9xl"
       style="animation-delay: 250ms"
@@ -51,12 +66,7 @@ import heroImage from "../assets/images/hero.jpg";
       Wishlist
     </h1>
     <div class="mt-10 animate-fade-up" style="animation-delay: 350ms">
-      <a
-        href="#wishlist"
-        class="relative isolate inline-block overflow-hidden border border-white/60 px-8 py-3 text-sm tracking-[0.2em] text-white uppercase transition-[color,border-color] duration-700 ease-expo before:absolute before:inset-0 before:-z-10 before:origin-bottom before:scale-y-0 before:bg-white before:transition-transform before:duration-700 before:ease-expo hover:border-white hover:text-black hover:before:scale-y-100 focus-visible:border-white focus-visible:text-black focus-visible:outline-none focus-visible:before:scale-y-100"
-      >
-        Ver wishlist
-      </a>
+      <VinylCTA href="#wishlist" />
     </div>
   </div>
 </section>

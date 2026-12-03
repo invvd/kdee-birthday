@@ -1,0 +1,128 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { Image } from "astro:assets";
+import polaroidFrame from "../assets/polaroid-frame.png";
+
+interface Props {
+  item: CollectionEntry<"wishlist">["data"];
+  /** Inclinación en grados, para que las polaroids no queden perfectas */
+  tilt?: number;
+  /** Voltea el marco en horizontal para que no se vean todos iguales */
+  flip?: boolean;
+}
+
+const { item, tilt = 0, flip = false } = Astro.props;
+const { name, price, image, url, category, note, purchased } = item;
+
+const formattedPrice =
+  price !== undefined
+    ? new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(price)
+    : null;
+
+// Solo es un enlace si hay tienda y todavía no lo compraron
+const isLink = Boolean(url) && !purchased;
+const Tag = isLink ? "a" : "div";
+const linkProps = isLink
+  ? { href: url, target: "_blank", rel: "noopener noreferrer" }
+  : {};
+
+/*
+  Medidas del marco (src/assets/polaroid-frame.png, 413×527 px):
+  - hueco transparente de la foto: x 28–382, y 37–401
+  - franja inferior para escribir: y ≈ 401–504
+  La foto se agranda ~0.5% hacia cada lado para que el borde del hueco nunca
+  deje ver una línea; lo que sobra queda tapado por el marco. Esa holgura
+  también cubre el marco volteado (el hueco queda en x 31–385).
+*/
+const photoBox = "left: 6.3%; top: 6.6%; width: 87.4%; height: 70.1%;";
+const captionBox = "top: 76.5%; height: 19%;";
+---
+
+<Tag
+  {...linkProps}
+  class:list={[
+    "group/card block rotate-(--tilt) transition-[rotate,translate] duration-700 ease-expo",
+    isLink &&
+      "hover:-translate-y-1.5 hover:rotate-0 focus-visible:-translate-y-1.5 focus-visible:rotate-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink",
+  ]}
+  style={`--tilt: ${tilt}deg`}
+>
+  <!-- La polaroid: foto detrás, marco encima, nombre escrito en la franja -->
+  <div class="@container relative aspect-413/527">
+    <div class="absolute overflow-hidden bg-paper-aged" style={photoBox}>
+      {
+        image ? (
+          <Image
+            src={image}
+            alt={name}
+            widths={[320, 480, 640]}
+            sizes="(min-width: 1024px) 20vw, (min-width: 768px) 28vw, 42vw"
+            class:list={[
+              "h-full w-full object-cover transition-[scale,filter,opacity] duration-1000 ease-expo",
+              purchased ? "opacity-60 grayscale" : "group-hover/card:scale-[1.04]",
+            ]}
+          />
+        ) : (
+          // Sin foto: la inicial a mano, grande y tenue sobre papel envejecido
+          <div
+            aria-hidden="true"
+            class:list={[
+              "flex h-full w-full items-center justify-center font-graffiti text-[45cqw] text-ink/15 select-none",
+              purchased && "opacity-60",
+            ]}
+          >
+            {name.charAt(0)}
+          </div>
+        )
+      }
+
+      {
+        purchased && (
+          <div class="absolute inset-x-[-6%] top-1/2 flex h-[16%] -translate-y-1/2 -rotate-3 items-center justify-center bg-censor">
+            <span class="text-[clamp(10px,4cqw,13px)] font-bold tracking-[0.12em] text-polaroid uppercase">
+              Ya comprado
+            </span>
+          </div>
+        )
+      }
+    </div>
+
+    <Image
+      src={polaroidFrame}
+      alt=""
+      aria-hidden="true"
+      widths={[polaroidFrame.width]}
+      sizes="(min-width: 1024px) 20vw, (min-width: 768px) 28vw, 42vw"
+      class:list={[
+        "pointer-events-none absolute inset-0 h-full w-full select-none",
+        flip && "-scale-x-100",
+      ]}
+    />
+
+    <h3
+      class:list={[
+        "absolute inset-x-[9%] flex items-center justify-center text-center font-graffiti text-[clamp(1rem,8.5cqw,1.6rem)] leading-none text-ink",
+        purchased && "text-ink/50",
+      ]}
+      style={captionBox}
+    >
+      <span class="line-clamp-2">{name}</span>
+    </h3>
+  </div>
+
+  <!-- Datos debajo de la polaroid -->
+  <div class="mt-3 px-1">
+    {note && <p class="text-sm leading-snug text-text">{note}</p>}
+
+    <div class="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      {formattedPrice && <span class="text-sm text-text-muted">{formattedPrice}</span>}
+      {
+        category && (
+          <span class="text-[11px] font-bold tracking-[0.08em] text-faded-green uppercase">
+            {category}
+          </span>
+        )
+      }
+    </div>
+  </div>
+</Tag>
