@@ -19,7 +19,10 @@ const themeColor = surface === 'paper' ? '#e6dcc8' : '#151714'; // paper-aged / 
 	<head>
 		<meta charset="utf-8" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
+		<link rel="icon" href="/favicon.ico" sizes="48x48" />
+		<!-- Ícono al guardar la página en la pantalla de inicio del iPhone -->
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<!-- Favicons generados desde el logo: scripts/favicon/ -->
 		<meta name="viewport" content="width=device-width" />
 		<!-- Color de la barra de estado / navegador (≈ parte superior de la página) -->
 		<meta name="theme-color" content={themeColor} />
