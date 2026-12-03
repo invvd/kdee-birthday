@@ -14,43 +14,29 @@
 #
 # El orden de este archivo es el orden en la página (los comprados van al final).
 
-- id: audifonos-estudio
-  name: Audífonos de estudio
-  price: 189990
-  category: estudio
-  note: cerrados, para grabar
+- id: plumones-graffiti
+  name: Plumones de graffiti
+  image: ../assets/wishlist/plumones-graffiti.jpg
   description: >-
-    Para grabar voces sin que se cuele el beat al micrófono. Que sean cerrados,
-    cómodos para sesiones largas y con cable desmontable.
+    Para seguir rayando: plumones gruesos y de punta fina, en cualquier color.
 
-- id: vinilo
-  name: Un vinilo
-  price: 34990
-  category: música
-  note: el que tú elijas
+- id: vinilos
+  name: Vinilos
+  image: ../assets/wishlist/vinilos.jpg
   description: >-
-    Sorpréndeme: cualquier disco que tú escucharías en loop. Si es de rap
-    chileno o de los 90, mejor.
+    Vinilos de mis artistas favoritos: Kendrick Lamar, Travis Scott, Kanye West,
+    Don Toliver, J. Cole, Joey Bada$$, Westside Gunn, Freddie Gibbs. Cualquier disco de ellos me sirve.
 
-- id: polaron-negro
-  name: Polerón negro oversize
-  price: 49990
-  category: ropa
-  note: talla L
+- id: llaveros
+  name: Llaveros
+  image: ../assets/wishlist/llaveros.jpg
+  description: >-
+    Llaveritos de música en general: de álbumes, canciones, artistas o
+    cualquier cosa musical.
 
-- id: camara-analogica
-  name: Cámara analógica
-  price: 120000
-  category: foto
-  purchased: true
-
-- id: zapatillas
-  name: Zapatillas blancas
-  price: 89990
-  category: ropa
-  note: talla 42
-
-- id: microfono
-  name: Micrófono condensador
-  price: 159990
-  category: estudio
+- id: stickers
+  name: Stickers
+  image: ../assets/wishlist/stickers.jpg
+  description: >-
+    Stickers de música: de artistas, álbumes, canciones o lo que sea musical.
+    Para pegar donde caigan.

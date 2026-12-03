@@ -10,49 +10,44 @@ const bought = items.length - pending;
 ---
 
 <div class="wishlist-wrap">
-<!--
+  <!--
   Franja superior (140px) que solo existe para proyectar la sombra del borde:
   fibras + una copia lisa del borde del papel. La sección se pinta encima.
 -->
-<div class="torn-shadow" aria-hidden="true">
-  <div class="torn-fibers"></div>
-  <div class="torn-paper"></div>
-</div>
-<section
-  id="wishlist"
-  class="bg-paper px-6 pb-24 md:px-10 md:pb-32"
-  aria-labelledby="wishlist-title"
->
-  <div class="mx-auto max-w-7xl">
-    <header class="mb-14 flex flex-wrap items-end justify-between gap-6 md:mb-20">
-      <div data-reveal>
-        <h2
-          id="wishlist-title"
-          class="font-graffiti text-6xl leading-none text-ink md:text-8xl"
-        >
-          La lista
-        </h2>
-      </div>
-      <p class="text-sm text-text-muted" data-reveal data-reveal-delay="0.1">
-        {pending} {pending === 1 ? "pendiente" : "pendientes"}
-        {bought > 0 &&
-          ` · ${bought} ${bought === 1 ? "ya comprado" : "ya comprados"}`}
-      </p>
-    </header>
-
-    {items.length > 0 ? (
-      <ul class="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-8 md:gap-y-14 lg:grid-cols-4">
-        {items.map((entry, i) => (
-          <li data-reveal data-reveal-delay={String((i % 4) * 0.06)}>
-            <PolaroidCard entry={entry} {...polaroidStyle(i)} />
-          </li>
-        ))}
-      </ul>
-    ) : (
-      <p class="text-text-muted">La lista está vacía por ahora.</p>
-    )}
+  <div class="torn-shadow" aria-hidden="true">
+    <div class="torn-fibers"></div>
+    <div class="torn-paper"></div>
   </div>
-</section>
+  <section
+    id="wishlist"
+    class="bg-paper px-6 pb-24 md:px-10 md:pb-32"
+    aria-labelledby="wishlist-title"
+  >
+    <div class="mx-auto max-w-7xl">
+      <header class="mb-14 flex flex-wrap items-end justify-between gap-6 md:mb-20">
+        <div data-reveal>
+          <h2
+            id="wishlist-title"
+            class="font-graffiti text-6xl leading-none text-ink md:text-8xl"
+          >
+            La lista
+          </h2>
+        </div>
+      </header>
+
+      {items.length > 0 ? (
+        <ul class="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-8 md:gap-y-14 lg:grid-cols-4">
+          {items.map((entry, i) => (
+            <li data-reveal data-reveal-delay={String((i % 4) * 0.06)}>
+              <PolaroidCard entry={entry} {...polaroidStyle(i)} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="text-text-muted">La lista está vacía por ahora.</p>
+      )}
+    </div>
+  </section>
 </div>
 
 <style>
