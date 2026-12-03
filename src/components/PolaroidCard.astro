@@ -18,9 +18,11 @@ interface Props {
   tilt?: number;
   /** Voltea el marco en horizontal para que no se vean todos iguales */
   flip?: boolean;
+  /** Todos los textos en negro (página de un regalo) */
+  ink?: boolean;
 }
 
-const { entry, tilt = 0, flip = false } = Astro.props;
+const { entry, tilt = 0, flip = false, ink = false } = Astro.props;
 const { name, price, image, category, note, purchased } = entry.data;
 const formattedPrice = formatPrice(price);
 ---
@@ -36,13 +38,13 @@ const formattedPrice = formatPrice(price);
 
   <!-- Datos debajo de la polaroid -->
   <div class="mt-3 px-1">
-    {note && <p class="text-sm leading-snug text-text">{note}</p>}
+    {note && <p class:list={["text-sm leading-snug", ink ? "text-ink" : "text-text"]}>{note}</p>}
 
     <div class="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      {formattedPrice && <span class="text-sm text-text-muted">{formattedPrice}</span>}
+      {formattedPrice && <span class:list={["text-sm", ink ? "text-ink" : "text-text-muted"]}>{formattedPrice}</span>}
       {
         category && (
-          <span class="text-[11px] font-bold tracking-[0.08em] text-faded-green uppercase">
+          <span class:list={["text-[11px] font-bold tracking-[0.08em] uppercase", ink ? "text-ink" : "text-faded-green"]}>
             {category}
           </span>
         )

@@ -60,7 +60,7 @@ const delay = (i: number) =>
     <div class="mx-auto max-w-6xl">
       <a
         href="/#wishlist"
-        class="inline-flex animate-fade-up items-center gap-2 text-sm font-bold tracking-[0.08em] text-text-muted uppercase transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none"
+        class="inline-flex animate-fade-up items-center gap-2 text-sm font-bold tracking-[0.08em] text-ink uppercase underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
         style={delay(0)}
       >
         <span aria-hidden="true">←</span> Volver a la lista
@@ -97,7 +97,7 @@ const delay = (i: number) =>
           {
             category && (
               <p
-                class="animate-fade-up text-xs font-bold tracking-[0.12em] text-faded-green uppercase md:text-sm"
+                class="animate-fade-up text-xs font-bold tracking-[0.12em] text-ink uppercase md:text-sm"
                 style={delay(1)}
               >
                 {category}
@@ -108,7 +108,6 @@ const delay = (i: number) =>
           <h1
             class:list={[
               "mt-3 animate-fade-up font-graffiti text-6xl leading-[0.95] text-ink md:text-7xl lg:text-8xl",
-              purchased && "text-ink/50",
             ]}
             style={delay(2)}
           >
@@ -118,7 +117,7 @@ const delay = (i: number) =>
           {
             formattedPrice && (
               <p
-                class="mt-6 animate-fade-up text-2xl font-bold text-text md:text-3xl"
+                class="mt-6 animate-fade-up text-2xl font-bold text-ink md:text-3xl"
                 style={delay(3)}
               >
                 {formattedPrice}
@@ -129,11 +128,11 @@ const delay = (i: number) =>
           {
             (note || description) && (
               <div
-                class="mt-6 max-w-prose animate-fade-up space-y-3 text-base leading-relaxed text-text md:text-lg"
+                class="mt-6 max-w-prose animate-fade-up space-y-3 text-base leading-relaxed text-ink md:text-lg"
                 style={delay(4)}
               >
                 {note && <p class="font-bold">{note}</p>}
-                {description && <p class="text-text-muted">{description}</p>}
+                {description && <p>{description}</p>}
               </div>
             )
           }
@@ -150,7 +149,7 @@ const delay = (i: number) =>
                   href={url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="group/buy inline-flex items-center gap-3 bg-ink px-7 py-4 text-sm font-bold tracking-[0.08em] text-polaroid uppercase transition-colors duration-500 ease-expo hover:bg-faded-green focus-visible:bg-faded-green focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+                  class="group/buy inline-flex items-center gap-3 bg-ink px-7 py-4 text-sm font-bold tracking-[0.08em] text-polaroid uppercase focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
                 >
                   Ver en la tienda
                   <span
@@ -162,7 +161,7 @@ const delay = (i: number) =>
                   <span class="sr-only">(se abre en otra pestaña)</span>
                 </a>
               ) : (
-                <p class="text-sm text-text-muted">
+                <p class="text-sm text-ink">
                   Sin link: búscalo donde más te acomode.
                 </p>
               )
@@ -188,6 +187,7 @@ const delay = (i: number) =>
                   <PolaroidCard
                     entry={other}
                     {...polaroidStyle(items.indexOf(other))}
+                    ink
                   />
                 </li>
               ))}
