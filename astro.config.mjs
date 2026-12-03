@@ -5,6 +5,9 @@ import tailwindcss from '@tailwindcss/vite';
 
 // https://astro.build/config
 export default defineConfig({
+  // Dominio donde se publica: necesario para las vistas previas al compartir
+  // (Open Graph). Descomenta y cambia por el real.
+  // site: 'https://tu-dominio.com',
   vite: {
     plugins: [tailwindcss()]
   },

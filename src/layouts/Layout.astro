@@ -9,9 +9,24 @@ interface Props {
 	 * "night" = foto oscura (inicio), "paper" = papel claro (página de un regalo).
 	 */
 	surface?: 'night' | 'paper';
+	/** Texto de la vista previa al compartir el link (WhatsApp, Instagram, X…) */
+	description?: string;
 }
 
-const { title = 'Kdee Wishlist', surface = 'night' } = Astro.props;
+const {
+	title = 'Kdee Wishlist',
+	surface = 'night',
+	description = 'La wishlist de Kdee: los regalos que me gustaría recibir.',
+} = Astro.props;
+
+/*
+  Open Graph: la imagen es public/og.jpg (captura del hero, ver scripts/og/).
+  Las redes exigen URLs absolutas: salen de `site` en astro.config.mjs.
+  Sin `site`, quedan relativas y algunas apps no muestran la imagen.
+*/
+const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href : path);
+const ogImage = absolute('/og.jpg');
+const pageUrl = absolute(Astro.url.pathname);
 const themeColor = surface === 'paper' ? '#e6dcc8' : '#151714'; // paper-aged / night
 ---
 
@@ -30,6 +45,25 @@ const themeColor = surface === 'paper' ? '#e6dcc8' : '#151714'; // paper-aged / 
 		<Font cssVariable="--alte-haas" preload />
 		<Font cssVariable="--king-kendrick" preload />
 		<title>{title}</title>
+		<meta name="description" content={description} />
+		{Astro.site && <link rel="canonical" href={pageUrl} />}
+
+		<!-- Vista previa al compartir (Open Graph + X/Twitter) -->
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Kdee Wishlist" />
+		<meta property="og:locale" content="es_CL" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		{Astro.site && <meta property="og:url" content={pageUrl} />}
+		<meta property="og:image" content={ogImage} />
+		<meta property="og:image:type" content="image/jpeg" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="Kdee. sentado en unas escaleras" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={ogImage} />
 		<!-- Marca que hay JS antes del primer pintado (ver .js en global.css) -->
 		<script is:inline>
 			document.documentElement.classList.add('js');

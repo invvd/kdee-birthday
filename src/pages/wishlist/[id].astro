@@ -49,7 +49,11 @@ const delay = (i: number) =>
   `animation-delay: ${i * 40}ms; animation-duration: 0.6s`;
 ---
 
-<Layout title={`${name} · Kdee Wishlist`} surface="paper">
+<Layout
+  title={`${name} · Kdee Wishlist`}
+  description={description ?? note ?? `${name}, en la wishlist de Kdee.`}
+  surface="paper"
+>
   <Header tone="dark" />
 
   <main class="bg-paper min-h-screen px-6 pt-28 pb-24 md:px-10 md:pt-36 md:pb-32">
