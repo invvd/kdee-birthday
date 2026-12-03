@@ -14,6 +14,7 @@
   --color-bg: #f2ede3; /* fondo general, papel blanco hueso */
   --color-polaroid: #faf7f0; /* borde blanco de las cards tipo polaroid */
   --color-paper-aged: #e6dcc8; /* superficies secundarias, papel envejecido */
+  --color-paper-green: #d4dbc3; /* papel de la wishlist: verde salvia claro */
   --color-ink: #111111; /* texto manuscrito y títulos */
   --color-text: #2b2825; /* texto de interfaz (color por defecto del sitio) */
   --color-text-muted: #6b645c; /* precios, metadatos, texto secundario */
@@ -49,12 +50,11 @@
 /*
   Papel texturado: public/textures/paper.webp es una baldosa de 1200px sin
   costuras (luz aplanada y bordes fundidos), mostrada a 600px para que se vea
-  nítida en pantallas retina. Multiply la tiñe con el color de fondo: papel
-  envejecido, un poco más oscuro que bg, para que las polaroids y el texto
-  resalten.
+  nítida en pantallas retina. Multiply la tiñe con el color de fondo: verde
+  salvia claro, para que las polaroids y el texto resalten.
 */
 @utility bg-paper {
-  background-color: var(--color-paper-aged);
+  background-color: var(--color-paper-green);
   background-image: url("/textures/paper.webp");
   background-blend-mode: multiply;
   background-size: 600px; /* se repite en vez de estirarse */

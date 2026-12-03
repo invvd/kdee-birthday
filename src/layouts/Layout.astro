@@ -28,7 +28,7 @@ const absolute = (path: string) =>
   Astro.site ? new URL(path, Astro.site).href : path;
 const ogImage = absolute("/og.jpg");
 const pageUrl = absolute(Astro.url.pathname);
-const themeColor = surface === "paper" ? "#e6dcc8" : "#151714"; // paper-aged / night
+const themeColor = surface === "paper" ? "#d4dbc3" : "#151714"; // paper-green / night
 ---
 
 <html lang="es">
@@ -84,7 +84,7 @@ const themeColor = surface === "paper" ? "#e6dcc8" : "#151714"; // paper-aged / 
   <body
     class:list={[
       "text-text antialiased",
-      surface === "paper" ? "bg-paper-aged" : "bg-night",
+      surface === "paper" ? "bg-paper-green" : "bg-night",
     ]}
   >
     <slot />
