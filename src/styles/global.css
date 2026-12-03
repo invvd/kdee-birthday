@@ -1,8 +1,68 @@
 @import "tailwindcss";
+@import "lenis/dist/lenis.css";
 
 @theme inline {
-  /* Coolvetica es la sans por defecto del proyecto (Tailwind la aplica a <html>) */
-  --font-sans: var(--coolvetica);
+  /* Alte Haas Grotesk es la sans por defecto del proyecto (Tailwind la aplica a <html>).
+     Trae Regular (400) y Bold real (700): font-bold usa el archivo Bold. */
+  --font-sans: var(--alte-haas);
   /* King Kendrick, estilo graffiti: usar con la clase `font-graffiti` */
   --font-graffiti: var(--king-kendrick);
+}
+
+@theme {
+  /* Paleta: cada color se usa como text-*, bg-*, border-*… (ej. bg-bg, text-ink, bg-polaroid) */
+  --color-bg: #f2ede3; /* fondo general, papel blanco hueso */
+  --color-polaroid: #faf7f0; /* borde blanco de las cards tipo polaroid */
+  --color-paper-aged: #e6dcc8; /* superficies secundarias, papel envejecido */
+  --color-ink: #111111; /* texto manuscrito y títulos */
+  --color-text: #2b2825; /* texto de interfaz (color por defecto del sitio) */
+  --color-text-muted: #6b645c; /* precios, metadatos, texto secundario */
+  --color-warm: #b89a72; /* acento cálido: botones, hover, links */
+  --color-faded-blue: #7e94a3; /* acento frío lavado, detalles */
+  --color-faded-green: #8a9a7e; /* acento secundario, etiquetas */
+  --color-censor: #000000; /* barra negra de "ya comprado" sobre la polaroid */
+  --color-night: #151714; /* tono de la parte superior del hero: fondo de la página y barra de estado del iPhone */
+
+  /* Curva base de todo el movimiento del sitio: arranca rápido y frena muy suave */
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-fade-up: fade-up 0.9s var(--ease-expo) backwards;
+  --animate-fade-down: fade-down 0.9s var(--ease-expo) backwards;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(1.5rem);
+      filter: blur(8px);
+    }
+  }
+
+  @keyframes fade-down {
+    from {
+      opacity: 0;
+      transform: translateY(-1rem);
+      filter: blur(6px);
+    }
+  }
+}
+
+/*
+  Elementos con reveal al hacer scroll (ver src/scripts/motion.ts): se ocultan
+  desde el primer pintado para que no parpadeen antes de que GSAP los anime.
+  La clase .js la pone un script en el <head>, así sin JS todo se ve normal.
+*/
+.js [data-reveal],
+.js [data-reveal-stagger] > * {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
 }

@@ -1,0 +1,151 @@
+---
+import MenuIcon from "../icons/menu.svg";
+
+const links = [
+  { label: "Inicio", href: "/" },
+  { label: "Wishlist", href: "#wishlist" },
+  { label: "Contacto", href: "#contacto" },
+];
+
+// El header entra justo después del texto del hero
+const baseDelay = 300;
+---
+
+<header class="group absolute inset-x-0 top-0 z-20" data-header>
+  <nav
+    class="relative z-20 mx-auto flex max-w-7xl items-center justify-between px-6 py-6 md:px-10"
+    aria-label="Principal"
+  >
+    <a
+      href="/"
+      class="animate-fade-down font-graffiti text-3xl text-white transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none"
+      style={`animation-delay: ${baseDelay}ms`}
+    >
+      Kdee.
+    </a>
+
+    <!-- Escritorio: menú horizontal -->
+    <ul class="hidden items-center gap-10 lg:flex">
+      {links.map(({ label, href }, i) => (
+        <li
+          class="animate-fade-down"
+          style={`animation-delay: ${baseDelay + 70 + i * 70}ms`}
+        >
+          <a
+            href={href}
+            class="text-base font-bold tracking-[0.06em] text-white uppercase transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none"
+          >
+            {label}
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <!--
+      Teléfono y tablet: botón hamburguesa (src/icons/menu.svg).
+      Al abrir, cada línea del ícono se mueve al centro y gira hasta formar una X.
+    -->
+    <button
+      type="button"
+      class="-mr-2 flex size-10 animate-fade-down items-center justify-center text-white transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none lg:hidden"
+      style={`animation-delay: ${baseDelay + 70}ms`}
+      aria-controls="mobile-menu"
+      aria-expanded="false"
+      aria-label="Abrir menú"
+      data-menu-toggle
+    >
+      <MenuIcon
+        aria-hidden="true"
+        class="size-7 [&_path]:origin-center [&_path]:transition-transform [&_path]:duration-700 [&_path]:ease-expo [&_path]:[transform-box:fill-box] group-data-open:[&_path:first-child]:translate-y-[3.375px] group-data-open:[&_path:first-child]:rotate-45 group-data-open:[&_path:last-child]:-translate-y-[3.375px] group-data-open:[&_path:last-child]:-rotate-45"
+      />
+    </button>
+  </nav>
+
+  <!--
+    Panel a pantalla completa de vidrio: al abrir, el desenfoque y el oscurecido
+    de lo de atrás aparecen en su lugar (crecen desde 0), y los enlaces suben uno
+    tras otro desde una ranura (overflow-hidden + translate).
+    Cerrado queda invisible e `inert`: no se puede ver, enfocar ni tocar.
+
+    El vidrio cubre toda la pantalla (también detrás de las barras de Safari),
+    pero los enlaces van en un contenedor de alto 100dvh: solo la parte visible,
+    sin las barras del navegador. Así en iPhone el último enlace no queda
+    tapado por la barra de direcciones ni pegado a la zona del gesto de inicio.
+  -->
+  <div
+    id="mobile-menu"
+    class="invisible fixed inset-0 z-10 bg-black/0 backdrop-blur-none transition-[backdrop-filter,background-color,visibility] duration-700 ease-expo group-data-open:visible group-data-open:bg-black/50 group-data-open:backdrop-blur-xl lg:hidden"
+    inert
+    data-menu-panel
+  >
+    <div
+      class="absolute inset-x-0 top-0 flex h-dvh flex-col justify-end px-6 pt-28 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-10"
+    >
+    <ul class="flex flex-col gap-2">
+      {links.map(({ label, href }, i) => (
+        <li class="overflow-hidden" style={`--i: ${i}`}>
+          <a
+            href={href}
+            class="flex translate-y-full items-baseline gap-4 py-1 text-5xl font-bold tracking-tight text-white uppercase transition-[translate,color] duration-700 ease-expo group-data-open:translate-y-0 group-data-open:[transition-delay:calc(250ms+var(--i)*80ms),0ms] hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none md:text-7xl"
+            data-menu-link
+          >
+            <span class="text-sm font-normal tracking-normal text-white/50 md:text-base">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            {label}
+          </a>
+        </li>
+      ))}
+    </ul>
+    </div>
+  </div>
+</header>
+
+<script>
+  import { lenis } from "../scripts/motion";
+
+  const header = document.querySelector<HTMLElement>("[data-header]");
+  const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+  const panel = document.querySelector<HTMLElement>("[data-menu-panel]");
+  const desktop = window.matchMedia("(min-width: 1024px)");
+
+  if (header && toggle && panel) {
+    const isOpen = () => header.hasAttribute("data-open");
+
+    const setOpen = (open: boolean, { restoreFocus = true } = {}) => {
+      header.toggleAttribute("data-open", open);
+      panel.inert = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+
+      // Bloquear el scroll de la página mientras el menú está abierto
+      if (lenis) {
+        open ? lenis.stop() : lenis.start();
+      } else {
+        document.documentElement.style.overflow = open ? "hidden" : "";
+      }
+
+      if (open) {
+        panel.querySelector<HTMLElement>("[data-menu-link]")?.focus({ preventScroll: true });
+      } else if (restoreFocus) {
+        toggle.focus({ preventScroll: true });
+      }
+    };
+
+    toggle.addEventListener("click", () => setOpen(!isOpen()));
+
+    // Al tocar un enlace se cierra y la navegación / el scroll a la sección sigue normal
+    panel.querySelectorAll("[data-menu-link]").forEach((link) =>
+      link.addEventListener("click", () => setOpen(false, { restoreFocus: false })),
+    );
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && isOpen()) setOpen(false);
+    });
+
+    // Si la pantalla crece a escritorio con el menú abierto, se cierra
+    desktop.addEventListener("change", (e) => {
+      if (e.matches && isOpen()) setOpen(false, { restoreFocus: false });
+    });
+  }
+</script>

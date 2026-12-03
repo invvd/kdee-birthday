@@ -23,5 +23,7 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
-# fuentes con licencia (no redistribuir)
-src/assets/fonts/
+# fuentes con licencia que no permite redistribuirlas
+src/assets/fonts/*
+# Alte Haas Grotesk es freeware redistribuible junto a su archivo de licencia
+!src/assets/fonts/alte-haas-grotesk/

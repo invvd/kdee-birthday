@@ -11,20 +11,20 @@ export default defineConfig({
   fonts: [
     {
       provider: fontProviders.local(),
-      name: 'Coolvetica',
-      cssVariable: '--coolvetica',
+      name: 'Alte Haas Grotesk',
+      cssVariable: '--alte-haas',
       fallbacks: ['sans-serif'],
       options: {
         variants: [
           {
-            src: ['./src/assets/fonts/coolvetica/Coolvetica Rg.otf'],
+            src: ['./src/assets/fonts/alte-haas-grotesk/AlteHaasGroteskRegular.woff2'],
             weight: 400,
             style: 'normal'
           },
           {
-            src: ['./src/assets/fonts/coolvetica/Coolvetica Rg It.otf'],
-            weight: 400,
-            style: 'italic'
+            src: ['./src/assets/fonts/alte-haas-grotesk/AlteHaasGroteskBold.woff2'],
+            weight: 700,
+            style: 'normal'
           }
         ]
       }

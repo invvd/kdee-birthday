@@ -1,20 +1,12 @@
 ---
-import { Font } from 'astro:assets';
-import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import Layout from '../layouts/Layout.astro';
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<Font cssVariable="--coolvetica" preload />
-		<Font cssVariable="--king-kendrick" preload />
-		<title>Astro</title>
-	</head>
-	<body class="antialiased">
-		<h1 class="font-graffiti">Astro</h1>
-	</body>
-</html>
+<Layout>
+	<Header />
+	<main class="bg-bg">
+		<Hero />
+	</main>
+</Layout>

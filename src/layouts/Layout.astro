@@ -1,0 +1,39 @@
+---
+import { Font } from 'astro:assets';
+import '../styles/global.css';
+
+interface Props {
+	title?: string;
+}
+
+const { title = 'Kdee Wishlist' } = Astro.props;
+---
+
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="viewport" content="width=device-width" />
+		<!-- Color de la barra de estado / navegador (≈ parte superior del hero) -->
+		<meta name="theme-color" content="#151714" />
+		<meta name="generator" content={Astro.generator} />
+		<Font cssVariable="--alte-haas" preload />
+		<Font cssVariable="--king-kendrick" preload />
+		<title>{title}</title>
+		<!-- Marca que hay JS antes del primer pintado (ver .js en global.css) -->
+		<script is:inline>
+			document.documentElement.classList.add('js');
+		</script>
+	</head>
+	<!--
+		Fondo oscuro en <body>: Safari en iPhone toma este color para la barra de estado.
+		El fondo papel (bg-bg) va en <main> de cada página.
+	-->
+	<body class="bg-night text-text antialiased">
+		<slot />
+		<script>
+			import '../scripts/motion';
+		</script>
+	</body>
+</html>
