@@ -6,13 +6,11 @@
  * un enlace normal a `href`.
  */
 import { Image } from "astro:assets";
-import champion from "../assets/images/champion.jpg";
-import detalles from "../assets/images/detalles.jpg";
-import unDiaDeInvierno from "../assets/images/un-dia-de-invierno.jpg";
-import ptsd from "../assets/images/ptsd.jpg";
+import { releases } from "../lib/music";
 
-// Portadas que van rotando en el sobre (la primera es la que se ve al cargar)
-const covers = [champion, detalles, unDiaDeInvierno, ptsd];
+// Portadas que van rotando en el sobre (la primera es la que se ve al cargar).
+// Se editan en src/lib/music.ts, junto con las del footer.
+const covers = releases.map((release) => release.cover);
 
 interface Props {
   href?: string;

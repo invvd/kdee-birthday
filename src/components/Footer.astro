@@ -1,0 +1,282 @@
+---
+/**
+ * Footer: papel oscuro (night) rasgado sobre el papel verde de arriba, con el
+ * logo grande, la música (portadas) y la navegación.
+ * Lanzamientos y redes se editan en src/lib/music.ts.
+ */
+import { Image } from "astro:assets";
+import { releases, socials } from "../lib/music";
+
+const onHome = Astro.url.pathname === "/";
+const year = new Date().getFullYear();
+
+// Mismo estilo de los títulos chicos del sitio (menú, categorías)
+const label = "text-xs font-bold tracking-[0.12em] text-faded-green uppercase";
+const link =
+  "text-base font-bold text-white uppercase transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none";
+---
+
+<div class="footer-wrap">
+  <!-- Solo para proyectar la sombra del borde rasgado (como en la wishlist) -->
+  <div class="torn-shadow" aria-hidden="true">
+    <div class="torn-fibers"></div>
+    <div class="torn-paper"></div>
+  </div>
+
+  <footer class="site-footer bg-night px-6 pb-8 text-white md:px-10 md:pb-10">
+    <div class="mx-auto max-w-7xl">
+      <div class="grid gap-14 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] md:items-end md:gap-12">
+        <div data-reveal>
+          <a
+            href="/"
+            class="font-graffiti text-8xl leading-none text-white transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none md:text-9xl"
+          >
+            kdee.
+          </a>
+        </div>
+
+        <!-- Música: las mismas portadas que rotan en el sobre del vinilo -->
+        <section
+          data-reveal
+          data-reveal-delay="0.08"
+          aria-labelledby="footer-music"
+        >
+          <h2 id="footer-music" class={label}>
+            Escucha
+          </h2>
+          <ul class="mt-5 grid max-w-md grid-cols-4 gap-3">
+            {releases.map(({ title, cover, href }) => {
+              const content = (
+                <>
+                  <!-- Portada como sobre: en hover asoma el disco y gira (como el vinilo del hero) -->
+                  <span class="release-sleeve">
+                    <span class="release-disc" aria-hidden="true">
+                      <span class="release-disc-spin"></span>
+                    </span>
+                    <Image
+                      src={cover}
+                      alt=""
+                      widths={[96, 160, 240]}
+                      sizes="(min-width: 768px) 96px, 22vw"
+                      class="release-cover aspect-square w-full object-cover"
+                    />
+                  </span>
+                  <span class="release-title mt-2 block text-sm leading-tight font-bold tracking-[0.04em] uppercase">
+                    {title}
+                  </span>
+                </>
+              );
+              return (
+                <li class="release">
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                    >
+                      {content}
+                      <span class="sr-only">(se abre en otra pestaña)</span>
+                    </a>
+                  ) : (
+                    <div>{content}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <nav data-reveal data-reveal-delay="0.16" aria-label="Pie de página">
+          <h2 class={label}>Navega</h2>
+          <ul class="mt-5 flex flex-col gap-2">
+            <li>
+              <a href={onHome ? "#wishlist" : "/#wishlist"} class={link}>
+                Wishlist
+              </a>
+            </li>
+            {socials.map(({ label: name, href }) => (
+              <li>
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class={link}
+                >
+                  {name} <span aria-hidden="true">↗</span>
+                  <span class="sr-only">(se abre en otra pestaña)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+
+      <div class="mt-20 flex items-center justify-between gap-6 border-t border-white/10 pt-6 text-xs tracking-[0.08em] uppercase md:mt-24">
+        <p class="text-white/70">© {year} Kdee.</p>
+        <!-- #top es el header: Lenis desliza hasta arriba (sin JS, salta) -->
+        <a
+          href="#top"
+          class="inline-flex items-center gap-2 text-white transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none"
+        >
+          Volver arriba <span aria-hidden="true">↑</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<style>
+  /*
+    Mismo papel rasgado que la entrada de la wishlist (ver Wishlist.astro y
+    scripts/torn-edge/generate.py), ahora en papel oscuro rompiendo el verde:
+    - el wrapper sube 70px sobre la sección anterior
+    - la sombra va en una franja de 140px, no en todo el footer (un filtro sobre
+      un elemento alto es caro de recalcular)
+    - las máscaras se corren 620px en horizontal para que el rasgado no sea
+      idéntico al del hero
+  */
+  .footer-wrap {
+    position: relative;
+    z-index: 1;
+    margin-top: -70px;
+    --mask-x: -620px;
+  }
+
+  .torn-shadow {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 140px;
+    filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, 0.3));
+  }
+
+  /* Fibras blancas: el alma del papel que asoma donde se rasgó */
+  .torn-fibers {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 70px;
+    background-color: #fbf9f4;
+    -webkit-mask: url("/textures/torn-fibers.webp") var(--mask-x) 0 / 1440px
+      70px repeat-x;
+    mask: url("/textures/torn-fibers.webp") var(--mask-x) 0 / 1440px 70px
+      repeat-x;
+  }
+
+  .torn-paper,
+  .site-footer {
+    -webkit-mask:
+      url("/textures/torn-edge.webp") var(--mask-x) 0 / 1440px 70px repeat-x,
+      linear-gradient(#000 0 0) 0 70px / 100% calc(100% - 70px) no-repeat;
+    mask:
+      url("/textures/torn-edge.webp") var(--mask-x) 0 / 1440px 70px repeat-x,
+      linear-gradient(#000 0 0) 0 70px / 100% calc(100% - 70px) no-repeat;
+  }
+
+  .torn-paper {
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-night);
+  }
+
+  .site-footer {
+    position: relative; /* encima de la franja de la sombra */
+    padding-top: 150px;
+  }
+
+  @media (min-width: 48rem) {
+    .site-footer {
+      padding-top: 170px;
+    }
+  }
+
+  /*
+    Hover de los temas: la portada sube un poco, el disco sale ~40% hacia la
+    derecha (por encima de la portada siguiente) y gira mientras el mouse
+    sigue encima; el título pasa a blanco. Solo transform y opacidad: corre en
+    la tarjeta gráfica. :focus-within hace lo mismo con el teclado.
+  */
+  .release {
+    position: relative;
+  }
+
+  /* El tema con hover pasa adelante, para que su disco tape a la portada vecina */
+  .release:hover,
+  .release:focus-within {
+    z-index: 1;
+  }
+
+  .release-sleeve {
+    position: relative;
+    display: block;
+  }
+
+  .release-cover {
+    position: relative; /* encima del disco */
+    box-shadow: 2px 2px 8px rgb(0 0 0 / 0.5);
+    transition: translate 0.7s var(--ease-expo);
+  }
+
+  .release-disc {
+    position: absolute;
+    top: 4%;
+    left: 4%;
+    width: 92%;
+    height: 92%;
+    transition: translate 0.7s var(--ease-expo);
+  }
+
+  /* Disco hecho con degradados: borde, surcos, etiqueta verde papel y el hoyo */
+  .release-disc-spin {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, #0d0d0d 0 2.5%, transparent 3%),
+      radial-gradient(circle, var(--color-paper-green) 0 17%, transparent 17.5%),
+      repeating-radial-gradient(circle, #2a2a2a 0 2px, #171717 2px 4px);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      2px 2px 6px rgb(0 0 0 / 0.45);
+    animation: release-spin 3s linear infinite;
+    animation-play-state: paused;
+  }
+
+  .release-title {
+    color: rgb(255 255 255 / 0.7);
+    transition: color 0.5s var(--ease-expo);
+  }
+
+  .release:hover .release-cover,
+  .release:focus-within .release-cover {
+    translate: 0 -4px;
+  }
+
+  .release:hover .release-disc,
+  .release:focus-within .release-disc {
+    translate: 40% -4px;
+  }
+
+  .release:hover .release-disc-spin,
+  .release:focus-within .release-disc-spin {
+    animation-play-state: running;
+  }
+
+  .release:hover .release-title,
+  .release:focus-within .release-title {
+    color: #fff;
+  }
+
+  @keyframes release-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  /* Con movimiento reducido el disco asoma pero no gira */
+  @media (prefers-reduced-motion: reduce) {
+    .release-disc-spin {
+      animation: none;
+    }
+  }
+</style>
