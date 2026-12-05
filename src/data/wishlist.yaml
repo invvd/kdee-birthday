@@ -40,3 +40,9 @@
   description: >-
     Stickers de música: de artistas, álbumes, canciones o lo que sea musical.
     Para pegar donde caigan.
+
+- id: posters
+  name: Posters
+  image: ../assets/wishlist/posters.jpg
+  description: >-
+    Posters para la pieza: de música, artistas o marcas.
