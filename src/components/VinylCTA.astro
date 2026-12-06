@@ -17,7 +17,7 @@ interface Props {
   label?: string;
 }
 
-const { href = "#wishlist", label = "ver wishlist" } = Astro.props;
+const { href = "#wants", label = "ver wants" } = Astro.props;
 
 // id único por instancia para el degradado del brillo
 const sheenId = `vinyl-sheen-${Math.random().toString(36).slice(2, 8)}`;
@@ -33,7 +33,7 @@ const grooves = [
 ];
 ---
 
-<a href={href} class="vinyl-cta" aria-label="Ver wishlist" data-vinyl-cta>
+<a href={href} class="vinyl-cta" aria-label={label} data-vinyl-cta>
   <!-- Disco asomando del sobre: el sobre (portada) va encima, el vinilo sale a la derecha -->
   <span class="record">
   <span class="vinyl" data-vinyl>

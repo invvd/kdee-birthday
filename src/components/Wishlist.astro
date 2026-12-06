@@ -19,7 +19,7 @@ const bought = items.length - pending;
     <div class="torn-paper"></div>
   </div>
   <section
-    id="wishlist"
+    id="wants"
     class="bg-paper px-6 pb-24 md:px-10 md:pb-32"
     aria-labelledby="wishlist-title"
   >
@@ -30,8 +30,9 @@ const bought = items.length - pending;
             id="wishlist-title"
             class="font-graffiti text-6xl leading-none text-ink md:text-8xl"
           >
-            Ideas de regalo
+            Wants
           </h2>
+          <p class="uppercase font-bold text-text-muted">Cosas que quiero</p>
         </div>
       </header>
 
@@ -105,7 +106,7 @@ const bought = items.length - pending;
     El papel texturado viene de la utilidad bg-paper (global.css). La máscara
     recorta esta misma sección, así la textura sigue continua.
   */
-  #wishlist {
+  #wants {
     position: relative; /* se pinta encima de la franja de la sombra */
     padding-top: 120px;
 

@@ -1,0 +1,544 @@
+---
+/**
+ * "Invite": la invitación en sí, justo después de la portada. A la izquierda
+ * un mensaje como las liner notes de un disco; a la derecha un ticket con
+ * fecha, hora, lugar y cuenta regresiva, y debajo confirmar por WhatsApp y
+ * guardar la fecha en el calendario.
+ * Los datos se editan en src/data/invitacion.ts.
+ */
+import { invitacion as inv } from "../data/invitacion";
+
+const date = inv.fecha ? new Date(inv.fecha) : null;
+const fmt = (o: Intl.DateTimeFormatOptions) =>
+  date
+    ? new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", ...o }).format(date)
+    : "";
+
+const dia = fmt({ weekday: "long" });
+const fecha = fmt({ day: "numeric", month: "long" });
+const hora = fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+const mapsUrl =
+  inv.maps ||
+  (inv.direccion
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(inv.direccion)}`
+    : "");
+
+const whatsappUrl = inv.whatsapp
+  ? `https://wa.me/${inv.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(inv.mensajeWhatsapp)}`
+  : "";
+
+// Mismo estilo de los títulos chicos del sitio (menú, categorías)
+const label = "text-xs font-bold tracking-[0.12em] uppercase";
+---
+
+<div class="inv-wrap">
+  <!-- Solo para proyectar la sombra del borde rasgado (como en la wishlist) -->
+  <div class="torn-shadow" aria-hidden="true">
+    <div class="torn-fibers"></div>
+    <div class="torn-paper"></div>
+  </div>
+
+  <section
+    id="invite"
+    class="inv-section px-6 pb-32 md:px-10 md:pb-40"
+    aria-labelledby="invite-title"
+  >
+    <div
+      class="mx-auto grid max-w-7xl gap-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-center lg:gap-24"
+    >
+      <!-- Liner notes: el mensaje -->
+      <div data-reveal>
+        <p class:list={[label, "text-faded-green"]}>Intro · Track 01</p>
+        <h2
+          id="invite-title"
+          class="mt-3 font-graffiti text-6xl leading-[0.9] text-ink md:text-8xl"
+        >
+          No es para todos.
+        </h2>
+        <div
+          class="mt-8 max-w-xl space-y-5 text-lg leading-relaxed text-ink md:text-xl"
+        >
+          <p>
+            Esta página no anda dando vueltas por internet. Si te llegó, es
+            porque te la mandé yo. A ti.
+          </p>
+          <p>
+            Cierro otra vuelta y quiero hacerlo con la gente que suma: la que ha
+            estado en las buenas y en las no tan buenas. Tú eres parte de eso.
+          </p>
+          <p>Guarda la fecha, llega con buena vibra y del resto me encargo yo.</p>
+        </div>
+        <p class="sign font-graffiti" aria-label="Firma: Kdee.">Kdee.</p>
+        <p class="mt-6 max-w-xl text-sm leading-relaxed text-text-muted">
+          P.D.: no tienes que traer nada. Si igual quieres, más abajo te dejo
+          unas ideas.
+        </p>
+      </div>
+
+      <!-- El ticket -->
+      <div data-reveal data-reveal-delay="0.12">
+        <article class="ticket" aria-labelledby="ticket-title">
+          <div class="ticket-main">
+            <div class="ticket-row">
+              <span>Admit one</span>
+              <span>Guest list</span>
+            </div>
+            <h3
+              id="ticket-title"
+              class="mt-4 font-graffiti text-6xl leading-[0.9] text-ink md:text-7xl"
+            >
+              {inv.titulo}
+            </h3>
+
+            <dl class="ticket-data">
+              <div>
+                <dt>Fecha</dt>
+                <dd class="capitalize-first">
+                  {date ? `${dia} ${fecha}` : "Por confirmar"}
+                </dd>
+              </div>
+              <div>
+                <dt>Hora</dt>
+                <dd>{date ? `${hora} hrs` : "Por confirmar"}</dd>
+              </div>
+              <div>
+                <dt>Lugar</dt>
+                <dd>
+                  {inv.lugar || (inv.direccion ? "" : "Por confirmar")}
+                  {
+                    inv.direccion && (
+                      <a
+                        class="ticket-map"
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {inv.direccion} <span aria-hidden="true">↗</span>
+                        <span class="sr-only">(abre Google Maps)</span>
+                      </a>
+                    )
+                  }
+                </dd>
+              </div>
+              {
+                inv.dressCode && (
+                  <div>
+                    <dt>Dress code</dt>
+                    <dd>{inv.dressCode}</dd>
+                  </div>
+                )
+              }
+            </dl>
+
+            {
+              date && (
+                <div
+                  class="countdown"
+                  data-countdown={date.toISOString()}
+                  aria-label={`Faltan para el ${fecha}`}
+                >
+                  <p class="countdown-label">Drop en</p>
+                  <div class="countdown-cells" aria-hidden="true">
+                    <span><b data-d>--</b>días</span>
+                    <span><b data-h>--</b>hrs</span>
+                    <span><b data-m>--</b>min</span>
+                    <span><b data-s>--</b>seg</span>
+                  </div>
+                </div>
+              )
+            }
+          </div>
+
+          <!-- Talón: código de barras -->
+          <div class="ticket-stub" aria-hidden="true">
+            <span class="barcode"></span>
+            <span class="stub-text">Nº 001 · Solo por invitación</span>
+          </div>
+        </article>
+
+        <div class="actions">
+          {
+            whatsappUrl && (
+              <a
+                class="btn"
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Confirmo, voy <span aria-hidden="true">→</span>
+                <span class="sr-only">(abre WhatsApp)</span>
+              </a>
+            )
+          }
+          {
+            date && (
+              <button
+                type="button"
+                class="btn btn-ghost"
+                data-ics
+                data-start={date.toISOString()}
+                data-title={inv.titulo}
+                data-location={[inv.lugar, inv.direccion].filter(Boolean).join(", ")}
+              >
+                Guardar la fecha
+              </button>
+            )
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // ---------- Cuenta regresiva ----------
+  const countdown = document.querySelector<HTMLElement>("[data-countdown]");
+
+  if (countdown) {
+    const target = new Date(countdown.dataset.countdown!).getTime();
+    const cell = (k: string) => countdown.querySelector<HTMLElement>(`[data-${k}]`)!;
+    const cells = { d: cell("d"), h: cell("h"), m: cell("m"), s: cell("s") };
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const label = countdown.querySelector<HTMLElement>(".countdown-label")!;
+
+    const tick = () => {
+      const left = Math.max(0, Math.floor((target - Date.now()) / 1000));
+      cells.d.textContent = pad(Math.floor(left / 86400));
+      cells.h.textContent = pad(Math.floor((left % 86400) / 3600));
+      cells.m.textContent = pad(Math.floor((left % 3600) / 60));
+      cells.s.textContent = pad(left % 60);
+      if (left === 0) {
+        label.textContent = "Es hoy";
+        countdown.setAttribute("data-done", "");
+        return;
+      }
+      setTimeout(tick, 1000 - (Date.now() % 1000));
+    };
+    tick();
+  }
+
+  // ---------- Guardar la fecha (.ics para cualquier calendario) ----------
+  const ics = document.querySelector<HTMLButtonElement>("[data-ics]");
+
+  ics?.addEventListener("click", () => {
+    const { start = "", title = "", location = "" } = ics.dataset;
+    const begin = new Date(start);
+    const end = new Date(begin.getTime() + 5 * 3600 * 1000);
+    const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    const esc = (s: string) => s.replace(/([,;\\])/g, "\\$1");
+    const body = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//kdee//invite//ES",
+      "BEGIN:VEVENT",
+      `UID:${stamp(begin)}@kdee`,
+      `DTSTAMP:${stamp(new Date())}`,
+      `DTSTART:${stamp(begin)}`,
+      `DTEND:${stamp(end)}`,
+      `SUMMARY:${esc(title)}`,
+      location && `LOCATION:${esc(location)}`,
+      `URL:${window.location.origin}/`,
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ]
+      .filter(Boolean)
+      .join("\r\n");
+    const url = URL.createObjectURL(new Blob([body], { type: "text/calendar" }));
+    const a = Object.assign(document.createElement("a"), {
+      href: url,
+      download: "kdee.ics",
+    });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+</script>
+
+<style>
+  /*
+    Mismo papel rasgado que la wishlist y el footer (ver Wishlist.astro), en
+    papel envejecido, como cartulina de invitación. Las máscaras se corren
+    500px para que el rasgado no repita el de las otras secciones.
+  */
+  .inv-wrap {
+    position: relative;
+    z-index: 1;
+    margin-top: -70px;
+    --mask-x: -500px;
+  }
+
+  .torn-shadow {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 140px;
+    filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, 0.3));
+  }
+
+  .torn-fibers {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 70px;
+    background-color: #fbf9f4;
+    -webkit-mask: url("/textures/torn-fibers.webp") var(--mask-x) 0 / 1440px
+      70px repeat-x;
+    mask: url("/textures/torn-fibers.webp") var(--mask-x) 0 / 1440px 70px
+      repeat-x;
+  }
+
+  .torn-paper,
+  .inv-section {
+    -webkit-mask:
+      url("/textures/torn-edge.webp") var(--mask-x) 0 / 1440px 70px repeat-x,
+      linear-gradient(#000 0 0) 0 70px / 100% calc(100% - 70px) no-repeat;
+    mask:
+      url("/textures/torn-edge.webp") var(--mask-x) 0 / 1440px 70px repeat-x,
+      linear-gradient(#000 0 0) 0 70px / 100% calc(100% - 70px) no-repeat;
+  }
+
+  .torn-paper {
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-paper-aged);
+  }
+
+  .inv-section {
+    position: relative;
+    padding-top: 140px;
+    background-color: var(--color-paper-aged);
+    background-image: url("/textures/paper.webp");
+    background-blend-mode: multiply;
+    background-size: 600px;
+  }
+
+  /* ---------- Mensaje ---------- */
+
+  .sign {
+    margin-top: 1.75rem;
+    font-size: 3.5rem;
+    line-height: 1;
+    color: var(--color-ink);
+    rotate: -4deg;
+    width: fit-content;
+  }
+
+  .capitalize-first::first-letter {
+    text-transform: uppercase;
+  }
+
+  /* ---------- Ticket ---------- */
+
+  .ticket {
+    position: relative;
+    rotate: 1.5deg;
+    background-color: var(--color-polaroid);
+    background-image: url("/textures/paper.webp");
+    background-blend-mode: multiply;
+    background-size: 600px;
+    color: var(--color-ink);
+    box-shadow:
+      3px 4px 16px rgb(0 0 0 / 0.22),
+      0 1px 2px rgb(0 0 0 / 0.15);
+  }
+
+  .ticket-main {
+    padding: 1.75rem 1.6rem 1.6rem;
+  }
+
+  .ticket-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .ticket-data {
+    margin-top: 1.5rem;
+  }
+
+  .ticket-data > div {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: 1rem;
+    padding-block: 0.8rem;
+    border-top: 1px solid rgb(17 17 17 / 0.15);
+  }
+
+  .ticket-data dt {
+    padding-top: 0.2rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .ticket-data dd {
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .ticket-map {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.9rem;
+    font-weight: 400;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .ticket-map:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  /* Cuenta regresiva: barra negra con los números */
+  .countdown {
+    margin-top: 1rem;
+    padding: 0.9rem 1rem;
+    background: var(--color-ink);
+    color: var(--color-polaroid);
+    rotate: -1.5deg;
+  }
+
+  .countdown-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-paper-green);
+  }
+
+  .countdown-cells {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 0.35rem;
+  }
+
+  .countdown-cells span {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgb(250 247 240 / 0.6);
+  }
+
+  .countdown-cells b {
+    font-size: 1.9rem;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-polaroid);
+  }
+
+  .countdown[data-done] .countdown-cells {
+    display: none;
+  }
+
+  /* Talón: línea punteada con muescas a los lados */
+  .ticket-stub {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 1.25rem 1.6rem 1.4rem;
+    border-top: 2px dashed rgb(17 17 17 / 0.25);
+  }
+
+  .ticket-stub::before,
+  .ticket-stub::after {
+    content: "";
+    position: absolute;
+    top: -0.8rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background-color: var(--color-paper-aged);
+    background-image: url("/textures/paper.webp");
+    background-blend-mode: multiply;
+    background-size: 600px;
+  }
+
+  .ticket-stub::before {
+    left: -0.75rem;
+  }
+
+  .ticket-stub::after {
+    right: -0.75rem;
+  }
+
+  .barcode {
+    height: 2.6rem;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--color-ink) 0 2px,
+      transparent 2px 4px,
+      var(--color-ink) 4px 5px,
+      transparent 5px 8px,
+      var(--color-ink) 8px 11px,
+      transparent 11px 12px,
+      var(--color-ink) 12px 13px,
+      transparent 13px 17px
+    );
+  }
+
+  .stub-text {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Botones ---------- */
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.95rem 1.4rem;
+    background: var(--color-ink);
+    color: var(--color-polaroid);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+      translate 0.5s var(--ease-expo),
+      color 0.5s var(--ease-expo),
+      background-color 0.5s var(--ease-expo);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--color-ink);
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+
+  @media (hover: hover) {
+    .btn:hover {
+      translate: 0 -2px;
+      color: var(--color-paper-green);
+    }
+
+    .btn-ghost:hover {
+      background: var(--color-ink);
+      color: var(--color-polaroid);
+    }
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+</style>

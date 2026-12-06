@@ -91,13 +91,18 @@ const link =
           <h2 class={label}>Navega</h2>
           <ul class="mt-5 flex flex-col gap-2">
             <li>
-              <a href={onHome ? "#wishlist" : "/#wishlist"} class={link}>
-                Wishlist
+              <a href={onHome ? "#invite" : "/#invite"} class={link}>
+                Invite
               </a>
             </li>
             <li>
-              <a href={onHome ? "#gustos" : "/#gustos"} class={link}>
-                Gustos
+              <a href={onHome ? "#vibes" : "/#vibes"} class={link}>
+                D's vibes
+              </a>
+            </li>
+            <li>
+              <a href={onHome ? "#wants" : "/#wants"} class={link}>
+                Wants
               </a>
             </li>
             {socials.map(({ label: name, href }) => (

@@ -1,0 +1,815 @@
+---
+/**
+ * Pase de acceso: lo primero que se ve al abrir el link. Pantalla negra con
+ * un botón de play.
+ *
+ * Con video (src/data/invitacion.ts), en etapas (data-stage):
+ *   pass  → el botón de play. Ese toque permite el sonido: los navegadores
+ *           no dejan reproducir con audio sin uno
+ *   video → el clip suena a pantalla completa, con subtítulos
+ *   ask   → se congela en `pausaEn` (o al final) esperando la clave
+ *   outro → con la clave correcta el clip sigue hasta el final
+ * y en el último segundo el clip se difumina y se desvanece sobre la portada.
+ *
+ * Sin video: pide la clave (si hay) con "Entrar" y aparece la portada.
+ *
+ * Se muestra una vez por visita (sessionStorage): al volver desde un regalo
+ * no aparece de nuevo. Sin JS no se muestra y la página se ve normal.
+ * La clave se revisa en el navegador: es parte de la experiencia, no una
+ * protección real.
+ */
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { invitacion } from "../data/invitacion";
+
+// Clave normalizada: sin mayúsculas, tildes ni espacios
+const normalize = (s: string) =>
+  s.normalize("NFD").replace(/[̀-ͯ\s]/g, "").toLowerCase();
+const clave = invitacion.clave ? normalize(invitacion.clave) : "";
+const { video, pausaEn, encuadre, subtitulos } = invitacion;
+
+// Primer cuadro del clip: una imagen con el mismo nombre y .jpg al lado del
+// video (password.mp4 → password.jpg). Antes del play se ve congelada, oscura
+// y difuminada; sin ella, el navegador muestra el primer cuadro si puede.
+const posterPath = video ? video.replace(/\.\w+$/, ".jpg") : "";
+const poster =
+  posterPath && existsSync(join(process.cwd(), "public", posterPath))
+    ? posterPath
+    : undefined;
+---
+
+<!-- Antes de pintar nada: si no entró en esta visita, la página parte cerrada -->
+<script is:inline>
+  try {
+    if (sessionStorage.getItem("kdee-pase") !== "1")
+      document.documentElement.setAttribute("data-gate", "");
+  } catch {
+    document.documentElement.setAttribute("data-gate", "");
+  }
+</script>
+
+<div
+  class="pase"
+  data-pase
+  data-stage={video ? "pass" : "ask"}
+  role="dialog"
+  aria-modal="true"
+  aria-label="Invitación"
+>
+  {video && (
+    <div
+      class="tv"
+      data-tv
+      data-subs={JSON.stringify(subtitulos)}
+      data-pausa={pausaEn ?? undefined}
+      data-encuadre={encuadre}
+    >
+      <video
+        class="tv-video"
+        src={video}
+        poster={poster}
+        preload="auto"
+        playsinline
+        style={`object-position: ${encuadre}`}
+        aria-describedby="pase-sub"
+      />
+      <!-- Capa verde encima del video -->
+      <span class="tv-tint" aria-hidden="true" />
+    </div>
+  )}
+
+  {video && (
+    <button type="button" class="pase-play" data-play aria-label="Dale play">
+      <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 5.5v13l10.5-6.5z" />
+      </svg>
+      <!-- Un mouse que hace clic en el play, para que se entienda que se toca -->
+      <span class="play-click" aria-hidden="true"></span>
+      <svg class="play-cursor" viewBox="4 2 24 24" aria-hidden="true">
+        <path d="M4 2v17l4.5-4.2 3 6.7 2.5-1.1-3-6.6 6-.3z" />
+      </svg>
+    </button>
+  )}
+
+  {video && (
+    <p class="sub" id="pase-sub" data-sub hidden>
+      <span class="sub-text" data-sub-text />
+      <span class="sub-tr" data-sub-tr lang="es" />
+    </p>
+  )}
+
+  <form class="pase-form" data-pase-form data-clave={clave || undefined}>
+    {clave && (
+      <div class="pase-field" data-pase-field>
+        <label class="sr-only" for="pase-clave">
+          Clave
+        </label>
+        <!-- Un papel arrugado donde la clave se escribe en graffiti -->
+        <input
+          id="pase-clave"
+          class="pase-input"
+          type="text"
+          placeholder="La clave"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-describedby="pase-error"
+        />
+      </div>
+    )}
+    <button type="submit" class="pase-enter">
+      Entrar
+    </button>
+    <!-- Aviso de clave equivocada para lectores de pantalla (a la vista va en el papel) -->
+    <p class="sr-only" id="pase-error" data-pase-note aria-live="polite"></p>
+  </form>
+</div>
+
+<script>
+  import { lenis } from "../scripts/motion";
+
+  type Stage = "pass" | "video" | "ask" | "outro";
+
+  const html = document.documentElement;
+  const pase = document.querySelector<HTMLElement>("[data-pase]");
+  const form = document.querySelector<HTMLFormElement>("[data-pase-form]");
+
+  if (pase && form && html.hasAttribute("data-gate")) {
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const rest = Array.from(document.body.children).filter(
+      (el): el is HTMLElement => el instanceof HTMLElement && el !== pase,
+    );
+
+    // Mientras está cerrado: sin scroll y sin poder tocar ni enfocar lo de atrás
+    lenis?.stop();
+    rest.forEach((el) => (el.inert = true));
+
+    const field = form.querySelector<HTMLElement>("[data-pase-field]");
+    const input = form.querySelector<HTMLInputElement>("input");
+    const note = form.querySelector<HTMLElement>("[data-pase-note]");
+    const tv = pase.querySelector<HTMLElement>("[data-tv]");
+    const video = tv?.querySelector<HTMLVideoElement>("video") ?? null;
+    const sub = pase.querySelector<HTMLElement>("[data-sub]");
+    const subText = sub?.querySelector<HTMLElement>("[data-sub-text]");
+    const subTr = sub?.querySelector<HTMLElement>("[data-sub-tr]");
+    const subs: {
+      desde: number;
+      hasta?: number;
+      texto: string;
+      traduccion?: string;
+    }[] = JSON.parse(tv?.dataset.subs ?? "[]");
+    const pausa = tv?.dataset.pausa ? Number(tv.dataset.pausa) : null;
+
+    const stage = () => pase.dataset.stage as Stage;
+    const setStage = (s: Stage) => (pase.dataset.stage = s);
+    const normalize = (s: string) =>
+      s.normalize("NFD").replace(/[̀-ͯ\s]/g, "").toLowerCase();
+
+    // ---------- Entra la portada ----------
+
+    // Cuánto antes del final del clip empieza a desvanecerse (segundos reales)
+    const FADE = 0;
+    // Con la clave puesta, el resto del clip va más rápido para no esperar
+    // tanto (1 = normal). El navegador mantiene el tono de la voz.
+    const SPEED = 1.1;
+    // Segundos antes del final en que vuelve a velocidad normal: acelerado, el
+    // navegador procesa el audio en pedazos y el último (el golpe de la
+    // ventanilla) sale apagado. Así ese final suena tal cual.
+    const NORMAL_AL_FINAL = 0.2;
+
+    const enter = () => {
+      if (pase.hasAttribute("data-opening")) return;
+      try {
+        sessionStorage.setItem("kdee-pase", "1");
+      } catch {}
+      pase.setAttribute("data-opening", "");
+      rest.forEach((el) => (el.inert = false));
+      scrollTo(0, 0);
+
+      // La portada entra mientras el clip todavía se está desvaneciendo
+      setTimeout(
+        () => {
+          html.removeAttribute("data-gate");
+          lenis?.start();
+          dispatchEvent(new Event("gate:open"));
+        },
+        reduceMotion ? 0 : 450,
+      );
+      setTimeout(
+        () => {
+          pase.hidden = true;
+          video?.pause();
+        },
+        reduceMotion ? 0 : 1500,
+      );
+    };
+
+    // ---------- Video ----------
+
+    // Subtítulo que corresponde al segundo actual del clip (entre desde y hasta)
+    const showSub = () => {
+      if (!video || !sub || !subText || !subTr) return;
+      const t = video.currentTime;
+      const cue = subs
+        .filter((c) => t >= c.desde && (c.hasta === undefined || t < c.hasta))
+        .at(-1);
+      const text = cue?.texto ?? "";
+      if (subText.textContent === text) return;
+      subText.textContent = text;
+      subTr.textContent = cue?.traduccion ?? "";
+      subTr.hidden = !cue?.traduccion;
+      sub.hidden = !cue;
+    };
+
+    // Congelado esperando la clave (el subtítulo que estaba queda puesto)
+    const ask = () => {
+      if (!video || stage() !== "video") return;
+      video.pause();
+      // Al aparecer la clave abajo, el subtítulo sube: que se deslice en vez
+      // de saltar (se mide antes y después, y se anima la diferencia)
+      const before = sub?.getBoundingClientRect().top ?? 0;
+      setStage("ask");
+      if (sub && !sub.hidden && !reduceMotion) {
+        const shift = before - sub.getBoundingClientRect().top;
+        if (shift)
+          sub.animate([{ translate: `0 ${shift}px` }, { translate: "0 0" }], {
+            duration: 800,
+            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+          });
+      }
+      (input ?? form.querySelector<HTMLButtonElement>(".pase-enter"))?.focus({
+        preventScroll: true,
+      });
+    };
+
+    // Reloj: subtítulos al cuadro y la pausa justo en su segundo
+    const tick = () => {
+      if (!video) return;
+      if (stage() === "video" && pausa !== null && video.currentTime >= pausa)
+        return ask();
+      // Con la clave puesta: el final va a velocidad normal, para que el
+      // golpe de la ventanilla suene entero
+      if (
+        stage() === "outro" &&
+        video.playbackRate !== 1 &&
+        video.duration &&
+        video.currentTime >= video.duration - NORMAL_AL_FINAL
+      )
+        video.playbackRate = 1;
+      // y el último segundo ya se va fundiendo con la portada
+      if (
+        stage() === "outro" &&
+        video.duration &&
+        video.currentTime >= video.duration - FADE * video.playbackRate
+      )
+        enter();
+      showSub();
+      if (
+        (stage() === "video" || stage() === "outro") &&
+        !pase.hasAttribute("data-opening")
+      )
+        requestAnimationFrame(tick);
+    };
+
+    const playClip = () => {
+      if (!video) return;
+      setStage("video");
+      video.currentTime = 0;
+      video.playbackRate = 1;
+      // Si no puede sonar (sin archivo, error), pasa directo a la clave
+      video.play().then(() => requestAnimationFrame(tick), ask);
+    };
+
+    video?.addEventListener("ended", () => {
+      if (stage() === "video") ask();
+      else if (stage() === "outro") enter();
+    });
+    video?.addEventListener("error", ask);
+    pase.querySelector("[data-play]")?.addEventListener("click", playClip);
+
+    // ---------- Clave ----------
+
+    // Clave equivocada: tiembla y avisa
+    const deny = () => {
+      const target = field ?? form;
+      target.classList.remove("deny");
+      void target.offsetWidth;
+      target.classList.add("deny");
+      if (note) note.textContent = "Esa no es. Pregúntale a Kdee.";
+      if (input) {
+        input.value = "";
+        input.placeholder = "Esa no es";
+        input.setAttribute("aria-invalid", "true");
+        input.focus();
+      }
+    };
+
+    input?.addEventListener("input", () => {
+      if (!input.hasAttribute("aria-invalid")) return;
+      input.removeAttribute("aria-invalid");
+      input.placeholder = "La clave";
+      if (note) note.textContent = "";
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (pase.hasAttribute("data-opening") || stage() === "outro") return;
+
+      // Primer toque con video: suena el clip, que después pide la clave
+      if (video && stage() === "pass") return playClip();
+      if (stage() === "video") return;
+
+      const clave = form.dataset.clave;
+      if (clave && normalize(input?.value ?? "") !== clave) return deny();
+      input?.blur();
+
+      // Con video: sigue hasta el final y se funde con la portada (si ya terminó, de una)
+      if (
+        video &&
+        !video.ended &&
+        !video.error &&
+        video.currentTime < video.duration - 0.05
+      ) {
+        setStage("outro");
+        // La foto de la portada va apareciendo detrás, lista para cuando se funda
+        dispatchEvent(new Event("gate:ready"));
+        video.playbackRate = SPEED;
+        video.play().then(() => requestAnimationFrame(tick), enter);
+        return;
+      }
+      enter();
+    });
+  } else if (pase) {
+    pase.hidden = true;
+  }
+</script>
+
+<style is:global>
+  /* Con el pase puesto: la portada espera (sus animaciones quedan en pausa) */
+  html[data-gate] {
+    overflow: hidden;
+  }
+
+  html[data-gate] .animate-fade-up,
+  html[data-gate] .animate-fade-down {
+    animation-play-state: paused;
+  }
+</style>
+
+<style>
+  .pase {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2.25rem;
+    padding: 1.5rem;
+    background-color: #000;
+    transition: opacity 0.8s var(--ease-expo) 0.35s;
+  }
+
+  :global(html[data-gate]) .pase,
+  .pase[data-opening] {
+    display: flex;
+  }
+
+  .pase[hidden] {
+    display: none !important;
+  }
+
+  .pase[data-opening] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Con el video: lo de encima (subtítulo, clave) va abajo, como en el cine */
+  .pase:not([data-stage="pass"]):has(.tv) {
+    justify-content: flex-end;
+    gap: 1.5rem;
+    padding-bottom: max(9vh, 2rem, env(safe-area-inset-bottom));
+  }
+
+  /* Con video: al final el clip se desvanece suave sobre la portada, sin espera */
+  .pase[data-opening]:has(.tv) {
+    transition: opacity 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* ---------- Play ---------- */
+
+  /* Solo el triángulo, sin fondo, en color */
+  .pase-play {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: clamp(4.5rem, 16vw, 6rem);
+    aspect-ratio: 1;
+    color: var(--color-paper-green);
+    cursor: pointer;
+    animation: play-in 1s var(--ease-expo) 0.2s backwards;
+    transition:
+      scale 0.5s var(--ease-expo),
+      color 0.5s var(--ease-expo);
+  }
+
+  @keyframes play-in {
+    from {
+      opacity: 0;
+      scale: 0.6;
+    }
+  }
+
+  /*
+    El triángulo un poco a la derecha (así se ve centrado), con las puntas
+    redondeadas y una sombra suave. Late despacio, invitando a tocar.
+  */
+  .play-icon {
+    width: 100%;
+    translate: 6% 0;
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 6px 18px rgb(0 0 0 / 0.6));
+    animation: play-press 2.8s var(--ease-expo) 1.2s infinite;
+  }
+
+  /*
+    El mouse: entra desde abajo a la derecha, hace clic sobre el triángulo
+    (que se hunde y suelta un anillo) y se va. Los tres van al mismo ritmo.
+    La punta de la flecha está en la esquina del dibujo (viewBox desde 4 2),
+    así left/top marcan justo dónde hace clic.
+  */
+  .play-cursor {
+    position: absolute;
+    top: 56%;
+    left: 58%;
+    width: clamp(2.1rem, 8vw, 2.8rem);
+    overflow: visible;
+    fill: var(--color-polaroid);
+    stroke: var(--color-ink);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+    transform-origin: 0 0;
+    filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.5));
+    pointer-events: none;
+    animation: play-cursor 2.8s var(--ease-expo) 1.2s infinite backwards;
+    transition: opacity 0.3s var(--ease-expo);
+  }
+
+  .play-click {
+    position: absolute;
+    top: 56%;
+    left: 58%;
+    width: clamp(2.2rem, 8vw, 3rem);
+    aspect-ratio: 1;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    translate: -50% -50%;
+    opacity: 0;
+    pointer-events: none;
+    animation: play-click 2.8s ease-out 1.2s infinite;
+  }
+
+  @keyframes play-cursor {
+    0% {
+      opacity: 0;
+      translate: 70% 70%;
+    }
+    22% {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+    }
+    32% {
+      scale: 0.8;
+    }
+    40% {
+      scale: 1;
+    }
+    75% {
+      opacity: 1;
+      translate: 0 0;
+    }
+    92%,
+    100% {
+      opacity: 0;
+      translate: 25% 35%;
+    }
+  }
+
+  @keyframes play-press {
+    0%,
+    26%,
+    46%,
+    100% {
+      scale: 1;
+    }
+    33% {
+      scale: 0.86;
+    }
+  }
+
+  @keyframes play-click {
+    0%,
+    31% {
+      opacity: 0;
+      scale: 0.2;
+    }
+    34% {
+      opacity: 0.9;
+    }
+    58%,
+    100% {
+      opacity: 0;
+      scale: 1;
+    }
+  }
+
+  /* Con tu propio mouse encima, el de mentira se esconde */
+  @media (hover: hover) {
+    .pase-play:hover .play-cursor,
+    .pase-play:hover .play-click {
+      animation-play-state: paused;
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .play-icon,
+    .play-cursor {
+      animation: none;
+    }
+
+    .play-click {
+      display: none;
+    }
+  }
+
+  @media (hover: hover) {
+    .pase-play:hover {
+      scale: 1.08;
+      color: var(--color-polaroid);
+    }
+  }
+
+  .pase-play:focus-visible {
+    outline: 2px solid var(--color-paper-green);
+    outline-offset: 6px;
+  }
+
+  .pase:not([data-stage="pass"]) .pase-play {
+    display: none;
+  }
+
+  /* ---------- Video a pantalla completa ---------- */
+
+  /* Desde el principio: antes del play se ve el primer cuadro, difuminado */
+  .tv {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #000;
+    animation: tv-in 1s var(--ease-expo) backwards;
+  }
+
+  @keyframes tv-in {
+    from {
+      opacity: 0;
+      scale: 1.04;
+    }
+  }
+
+  /*
+    Menos saturación en el video (el verde va aparte, en .tv-tint).
+  */
+  .tv {
+    --tv-sat: 0.55;
+  }
+
+  /*
+    Capa verde encima del video (el verde apagado de la página, en modo
+    overlay como el de la portada).
+  */
+  .tv-tint {
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-faded-green);
+    mix-blend-mode: overlay;
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  .tv-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(var(--tv-sat));
+    transition:
+      filter 1s var(--ease-expo),
+      scale 1s var(--ease-expo);
+  }
+
+  /*
+    Antes del play: el primer cuadro congelado, oscuro y difuminado (un poco
+    ampliado para que el difuminado no deje orillas). Al darle play se enfoca.
+  */
+  .pase[data-stage="pass"] .tv-video {
+    filter: saturate(var(--tv-sat)) blur(16px) brightness(0.4);
+    scale: 1.1;
+  }
+
+  /* Congelado esperando la clave: la imagen queda quieta y más oscura */
+  .pase[data-stage="ask"] .tv-video {
+    filter: saturate(var(--tv-sat)) brightness(0.55);
+  }
+
+  /*
+    Al final: mientras se desvanece, la imagen se difumina, se oscurece un
+    poco y se acerca despacio, fundiéndose con la portada que está detrás.
+  */
+  .pase[data-opening] .tv-video {
+    filter: saturate(var(--tv-sat)) blur(12px) brightness(0.75);
+    scale: 1.06;
+    transition:
+      filter 1.4s cubic-bezier(0.4, 0, 0.2, 1),
+      scale 1.8s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Subtítulo: barra negra, como la de "ya comprado" */
+  .sub {
+    position: relative;
+    z-index: 1;
+    display: none;
+    max-width: min(92vw, 40rem);
+    padding: 0.45rem 0.9rem;
+    background: var(--color-ink);
+    color: var(--color-polaroid);
+    font-size: clamp(1.25rem, 5vw, 2.2rem);
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    rotate: -1deg;
+    transition: opacity 0.4s var(--ease-expo);
+  }
+
+  .pase:not([data-stage="pass"]) .sub:not([hidden]) {
+    display: block;
+  }
+
+  .sub-text {
+    display: block;
+  }
+
+  /* Traducción en chico, debajo */
+  .sub-tr {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 0.45em;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    color: rgb(250 247 240 / 0.7);
+  }
+
+  .sub-tr[hidden] {
+    display: none;
+  }
+
+  .pase[data-opening] .sub {
+    opacity: 0;
+  }
+
+  /* ---------- Clave y entrar ---------- */
+
+  .pase-form {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+    animation: pase-form-in 0.9s var(--ease-expo) 0.7s backwards;
+    transition: opacity 0.3s var(--ease-expo);
+  }
+
+  @keyframes pase-form-in {
+    from {
+      opacity: 0;
+      translate: 0 1rem;
+    }
+  }
+
+  .pase[data-opening] .pase-form {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Mientras suena el clip no hay botón; la clave aparece al congelarse */
+  .pase[data-stage="video"] .pase-form,
+  .pase[data-stage="outro"] .pase-form {
+    display: none;
+  }
+
+  .pase[data-stage="ask"] .pase-form {
+    animation-delay: 0.15s;
+  }
+
+  /* Antes del clip solo está el play: la clave y "Entrar" vienen después */
+  .pase[data-stage="pass"]:has(.tv) .pase-form {
+    display: none;
+  }
+
+  .pase-enter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.95rem 1.8rem;
+    background: var(--color-paper-green);
+    color: var(--color-ink);
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+      translate 0.5s var(--ease-expo),
+      background-color 0.5s var(--ease-expo);
+  }
+
+  @media (hover: hover) {
+    .pase-enter:hover {
+      translate: 0 -2px;
+      background: var(--color-polaroid);
+    }
+  }
+
+  .pase-enter:focus-visible {
+    outline: 2px solid var(--color-paper-green);
+    outline-offset: 4px;
+  }
+
+  /*
+    Campo de la clave: un papel arrugado (el mismo del sobre), un poco
+    torcido, y lo que se escribe sale en graffiti, como escrito a mano.
+  */
+  .pase-input {
+    width: min(78vw, 18rem);
+    padding: 0.75rem 1rem 0.55rem;
+    background-color: var(--color-polaroid);
+    background-image: url("/textures/paper.webp");
+    background-blend-mode: multiply;
+    background-size: 600px;
+    color: var(--color-ink);
+    caret-color: var(--color-ink);
+    font-family: var(--king-kendrick);
+    font-size: clamp(1.8rem, 7vw, 2.4rem);
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+    text-align: center;
+    rotate: -1.5deg;
+    box-shadow:
+      0 2px 4px rgb(0 0 0 / 0.3),
+      0 12px 26px rgb(0 0 0 / 0.45);
+    transition:
+      rotate 0.5s var(--ease-expo),
+      scale 0.5s var(--ease-expo);
+  }
+
+  .pase-input::placeholder {
+    color: rgb(21 23 20 / 0.35);
+  }
+
+  /* Al escribir se endereza un poco, como si lo tomaras (es su foco visible) */
+  .pase-input:focus {
+    outline: none;
+    rotate: -0.5deg;
+    scale: 1.03;
+  }
+
+  /* Clave equivocada: tiembla */
+  .pase-form.deny,
+  .pase-field.deny {
+    animation: pase-deny 0.5s var(--ease-expo);
+  }
+
+  @keyframes pase-deny {
+    20% {
+      translate: -10px 0;
+      rotate: -5deg;
+    }
+    40% {
+      translate: 8px 0;
+      rotate: -1deg;
+    }
+    60% {
+      translate: -5px 0;
+      rotate: -4deg;
+    }
+    80% {
+      translate: 3px 0;
+    }
+  }
+</style>

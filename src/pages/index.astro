@@ -3,16 +3,20 @@ import Footer from '../components/Footer.astro';
 import Gustos from '../components/Gustos.astro';
 import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
+import Invitacion from '../components/Invitacion.astro';
+import Pase from '../components/Pase.astro';
 import Wishlist from '../components/Wishlist.astro';
 import Layout from '../layouts/Layout.astro';
 ---
 
-<Layout>
+<Layout description="Estás en la lista. Abre tu invitación.">
+	<Pase />
 	<Header />
 	<main class="bg-bg">
 		<Hero />
-		<Wishlist />
+		<Invitacion />
 		<Gustos />
+		<Wishlist />
 	</main>
 	<Footer />
 </Layout>
