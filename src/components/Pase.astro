@@ -176,6 +176,16 @@ const poster =
     // navegador procesa el audio en pedazos y el último (el golpe de la
     // ventanilla) sale apagado. Así ese final suena tal cual.
     const NORMAL_AL_FINAL = 0.2;
+    // En iPhone (y Safari en general) cambiar la velocidad del video lo
+    // devuelve al principio: ahí el clip sigue a velocidad normal
+    const apple =
+      /iP(hone|ad|od)/.test(navigator.userAgent) ||
+      (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
+      "webkitSetPresentationMode" in HTMLVideoElement.prototype;
+    const speed = apple ? 1 : SPEED;
+    // Hasta dónde llegó el clip después de la clave: si salta hacia atrás
+    // (el navegador lo reinició), entra de una en vez de quedar en bucle
+    let furthest = 0;
 
     const enter = () => {
       if (pase.hasAttribute("data-opening")) return;
@@ -205,6 +215,35 @@ const poster =
         reduceMotion ? 0 : 1500,
       );
     };
+
+    // ---------- Teclado (teléfonos) ----------
+
+    /*
+      Al escribir la clave sale el teclado y el teléfono corre la pantalla
+      hacia arriba: se vería lo de atrás del pase. Acá el pase sigue a la parte
+      visible (sobre el teclado): el subtítulo y la clave suben, y el video
+      queda del alto completo, llenando todo por debajo del teclado.
+    */
+    const vv = window.visualViewport;
+    if (vv) {
+      let fullH = 0;
+      let lastW = 0;
+      const fitKeyboard = () => {
+        if (pase.hasAttribute("data-opening")) return;
+        // Al girar el teléfono cambia el alto completo: se vuelve a medir
+        if (vv.width !== lastW) fullH = 0;
+        lastW = vv.width;
+        fullH = Math.max(fullH, html.clientHeight, vv.height);
+        const open = fullH - vv.height > 80;
+        pase.toggleAttribute("data-kb", open);
+        pase.style.setProperty("--vv-top", `${vv.offsetTop}px`);
+        pase.style.setProperty("--vv-h", `${vv.height}px`);
+        pase.style.setProperty("--full-h", `${fullH}px`);
+      };
+      vv.addEventListener("resize", fitKeyboard);
+      vv.addEventListener("scroll", fitKeyboard);
+      fitKeyboard();
+    }
 
     // ---------- Video ----------
 
@@ -249,6 +288,10 @@ const poster =
       if (!video) return;
       if (stage() === "video" && pausa !== null && video.currentTime >= pausa)
         return ask();
+      if (stage() === "outro") {
+        if (video.currentTime < furthest - 1) return enter();
+        furthest = Math.max(furthest, video.currentTime);
+      }
       // Con la clave puesta: el final va a velocidad normal, para que el
       // golpe de la ventanilla suene entero
       if (
@@ -338,7 +381,8 @@ const poster =
         setStage("outro");
         // La foto de la portada va apareciendo detrás, lista para cuando se funda
         dispatchEvent(new Event("gate:ready"));
-        video.playbackRate = SPEED;
+        furthest = video.currentTime;
+        if (video.playbackRate !== speed) video.playbackRate = speed;
         video.play().then(() => requestAnimationFrame(tick), enter);
         return;
       }
@@ -395,6 +439,25 @@ const poster =
     justify-content: flex-end;
     gap: 1.5rem;
     padding-bottom: max(9vh, 2rem, env(safe-area-inset-bottom));
+  }
+
+  /*
+    Con el teclado afuera: el pase ocupa solo lo visible sobre el teclado
+    (ver "Teclado" en el script), con lo de encima pegado al teclado...
+  */
+  .pase[data-kb] {
+    inset: var(--vv-top, 0) 0 auto;
+    height: var(--vv-h, 100%);
+  }
+
+  .pase[data-kb]:has(.tv) {
+    padding-bottom: 1.25rem;
+  }
+
+  /* ...y el video sigue del alto completo, por debajo del teclado */
+  .pase[data-kb] .tv {
+    inset: 0 0 auto;
+    height: var(--full-h, 100%);
   }
 
   /* Con video: al final el clip se desvanece suave sobre la portada, sin espera */
