@@ -46,3 +46,13 @@
   image: ../assets/wishlist/posters.jpg
   description: >-
     Posters para la pieza: de música, artistas o marcas.
+
+- id: balon-basquetbol
+  name: Balon de basketball
+  image: ../assets/wishlist/balon-basquetbol.jpg
+  url: https://molten.cl/producto/balon-basquetbol-molten-bg3000-2-lnb/
+  price: 29990
+  note: Talla 7
+  description: >-
+    Un balón Molten BG3000, el oficial de la Liga Nacional de Básquetbol.
+    Sirve para cancha techada y al aire libre.
