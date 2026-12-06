@@ -11,7 +11,10 @@ import { invitacion as inv } from "../data/invitacion";
 const date = inv.fecha ? new Date(inv.fecha) : null;
 const fmt = (o: Intl.DateTimeFormatOptions) =>
   date
-    ? new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", ...o }).format(date)
+    ? new Intl.DateTimeFormat("es-CL", {
+        timeZone: "America/Santiago",
+        ...o,
+      }).format(date)
     : "";
 
 const dia = fmt({ weekday: "long" });
@@ -44,21 +47,16 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
     class="inv-section px-6 pb-32 md:px-10 md:pb-40"
     aria-labelledby="invite-title"
   >
-    <div
-      class="mx-auto grid max-w-7xl gap-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-center lg:gap-24"
-    >
+    <div class="mx-auto grid max-w-7xl gap-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-center lg:gap-24">
       <!-- Liner notes: el mensaje -->
       <div data-reveal>
-        <p class:list={[label, "text-faded-green"]}>Intro · Track 01</p>
         <h2
           id="invite-title"
           class="mt-3 font-graffiti text-6xl leading-[0.9] text-ink md:text-8xl"
         >
           No es para todos.
         </h2>
-        <div
-          class="mt-8 max-w-xl space-y-5 text-lg leading-relaxed text-ink md:text-xl"
-        >
+        <div class="mt-8 max-w-xl space-y-5 text-lg leading-relaxed text-ink md:text-xl">
           <p>
             Esta página no anda dando vueltas por internet. Si te llegó, es
             porque te la mandé yo. A ti.
@@ -67,9 +65,13 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
             Cierro otra vuelta y quiero hacerlo con la gente que suma: la que ha
             estado en las buenas y en las no tan buenas. Tú eres parte de eso.
           </p>
-          <p>Guarda la fecha, llega con buena vibra y del resto me encargo yo.</p>
+          <p>
+            Guarda la fecha, llega con buena vibra y del resto me encargo yo.
+          </p>
         </div>
-        <p class="sign font-graffiti" aria-label="Firma: Kdee.">Kdee.</p>
+        <p class="sign font-graffiti" aria-label="Firma: Kdee.">
+          Kdee.
+        </p>
         <p class="mt-6 max-w-xl text-sm leading-relaxed text-text-muted">
           P.D.: no tienes que traer nada. Si igual quieres, más abajo te dejo
           unas ideas.
@@ -106,48 +108,49 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
                 <dt>Lugar</dt>
                 <dd>
                   {inv.lugar || (inv.direccion ? "" : "Por confirmar")}
-                  {
-                    inv.direccion && (
-                      <a
-                        class="ticket-map"
-                        href={mapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {inv.direccion} <span aria-hidden="true">↗</span>
-                        <span class="sr-only">(abre Google Maps)</span>
-                      </a>
-                    )
-                  }
+                  {inv.direccion && (
+                    <a
+                      class="ticket-map"
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {inv.direccion} <span aria-hidden="true">↗</span>
+                      <span class="sr-only">(abre Google Maps)</span>
+                    </a>
+                  )}
                 </dd>
               </div>
-              {
-                inv.dressCode && (
-                  <div>
-                    <dt>Dress code</dt>
-                    <dd>{inv.dressCode}</dd>
-                  </div>
-                )
-              }
+              {inv.dressCode && (
+                <div>
+                  <dt>Dress code</dt>
+                  <dd>{inv.dressCode}</dd>
+                </div>
+              )}
             </dl>
 
-            {
-              date && (
-                <div
-                  class="countdown"
-                  data-countdown={date.toISOString()}
-                  aria-label={`Faltan para el ${fecha}`}
-                >
-                  <p class="countdown-label">Drop en</p>
-                  <div class="countdown-cells" aria-hidden="true">
-                    <span><b data-d>--</b>días</span>
-                    <span><b data-h>--</b>hrs</span>
-                    <span><b data-m>--</b>min</span>
-                    <span><b data-s>--</b>seg</span>
-                  </div>
+            {date && (
+              <div
+                class="countdown"
+                data-countdown={date.toISOString()}
+                aria-label={`Faltan para el ${fecha}`}
+              >
+                <div class="countdown-cells" aria-hidden="true">
+                  <span>
+                    <b data-d>--</b>días
+                  </span>
+                  <span>
+                    <b data-h>--</b>hrs
+                  </span>
+                  <span>
+                    <b data-m>--</b>min
+                  </span>
+                  <span>
+                    <b data-s>--</b>seg
+                  </span>
                 </div>
-              )
-            }
+              </div>
+            )}
           </div>
 
           <!-- Talón: código de barras -->
@@ -158,33 +161,31 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
         </article>
 
         <div class="actions">
-          {
-            whatsappUrl && (
-              <a
-                class="btn"
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Confirmo, voy <span aria-hidden="true">→</span>
-                <span class="sr-only">(abre WhatsApp)</span>
-              </a>
-            )
-          }
-          {
-            date && (
-              <button
-                type="button"
-                class="btn btn-ghost"
-                data-ics
-                data-start={date.toISOString()}
-                data-title={inv.titulo}
-                data-location={[inv.lugar, inv.direccion].filter(Boolean).join(", ")}
-              >
-                Guardar la fecha
-              </button>
-            )
-          }
+          {whatsappUrl && (
+            <a
+              class="btn"
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Confirmo, voy <span aria-hidden="true">→</span>
+              <span class="sr-only">(abre WhatsApp)</span>
+            </a>
+          )}
+          {date && (
+            <button
+              type="button"
+              class="btn btn-ghost"
+              data-ics
+              data-start={date.toISOString()}
+              data-title={inv.titulo}
+              data-location={[inv.lugar, inv.direccion]
+                .filter(Boolean)
+                .join(", ")}
+            >
+              Guardar la fecha
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -197,10 +198,11 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
 
   if (countdown) {
     const target = new Date(countdown.dataset.countdown!).getTime();
-    const cell = (k: string) => countdown.querySelector<HTMLElement>(`[data-${k}]`)!;
+    const cell = (k: string) =>
+      countdown.querySelector<HTMLElement>(`[data-${k}]`)!;
     const cells = { d: cell("d"), h: cell("h"), m: cell("m"), s: cell("s") };
     const pad = (n: number) => String(n).padStart(2, "0");
-    const label = countdown.querySelector<HTMLElement>(".countdown-label")!;
+    const label = countdown.querySelector<HTMLElement>(".countdown-label");
 
     const tick = () => {
       const left = Math.max(0, Math.floor((target - Date.now()) / 1000));
@@ -209,7 +211,7 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
       cells.m.textContent = pad(Math.floor((left % 3600) / 60));
       cells.s.textContent = pad(left % 60);
       if (left === 0) {
-        label.textContent = "Es hoy";
+        if (label) label.textContent = "Es hoy";
         countdown.setAttribute("data-done", "");
         return;
       }
@@ -225,7 +227,8 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
     const { start = "", title = "", location = "" } = ics.dataset;
     const begin = new Date(start);
     const end = new Date(begin.getTime() + 5 * 3600 * 1000);
-    const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    const stamp = (d: Date) =>
+      d.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
     const esc = (s: string) => s.replace(/([,;\\])/g, "\\$1");
     const body = [
       "BEGIN:VCALENDAR",
@@ -244,7 +247,9 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
     ]
       .filter(Boolean)
       .join("\r\n");
-    const url = URL.createObjectURL(new Blob([body], { type: "text/calendar" }));
+    const url = URL.createObjectURL(
+      new Blob([body], { type: "text/calendar" }),
+    );
     const a = Object.assign(document.createElement("a"), {
       href: url,
       download: "kdee.ics",

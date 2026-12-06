@@ -13,9 +13,9 @@ export const invitacion = {
   /**
    * Clip que pregunta la clave, guardado en public/video/: "/video/password.mp4".
    * Vacío = sin video (el pase pide la clave directo).
-   * Al tocar "Entrar" el clip suena a pantalla completa, se congela en
+   * Al tocar play el clip suena a pantalla completa, se congela en
    * `pausaEn` esperando la clave y, con la clave correcta, sigue hasta el
-   * final y se rasga para entrar a la página.
+   * final y se funde con la página.
    */
   video: "/video/password.mp4",
 
@@ -45,6 +45,13 @@ export const invitacion = {
     traduccion?: string;
   }[],
 
+  /**
+   * Beat que suena de fondo en la página al terminar el clip, en loop,
+   * guardado en public/audio/: "/audio/detalles.m4a". Vacío = sin beat.
+   * Hay un vinilo chico en la esquina para pausarlo o volver a ponerlo.
+   */
+  beat: "/audio/detalles.m4a",
+
   /** Nombre del evento, grande en el ticket */
   titulo: "D's bday",
 
@@ -53,7 +60,7 @@ export const invitacion = {
    * -03:00 en horario de verano (septiembre a abril), -04:00 en invierno.
    * Ej: '2026-12-20T21:00:00-03:00'
    */
-  fecha: "",
+  fecha: "2026-12-13T18:00:00-03:00",
 
   /** Nombre del lugar: "Mi casa", "Bar La Junta"… */
   lugar: "D's crib",
@@ -71,5 +78,5 @@ export const invitacion = {
   whatsapp: "56973623194",
 
   /** Mensaje que queda escrito cuando tocan "Confirmo, voy" */
-  mensajeWhatsapp: "Confirmo, ahí estaré 🔥",
+  mensajeWhatsapp: "Holaa, confirmo mi asistencia para el 13.12",
 };

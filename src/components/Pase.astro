@@ -179,6 +179,8 @@ const poster =
 
     const enter = () => {
       if (pase.hasAttribute("data-opening")) return;
+      // El beat de fondo parte al tiro, justo cuando se acaba el clip
+      dispatchEvent(new Event("beat:start"));
       try {
         sessionStorage.setItem("kdee-pase", "1");
       } catch {}
@@ -273,6 +275,8 @@ const poster =
 
     const playClip = () => {
       if (!video) return;
+      // Este toque también deja listo el beat de fondo (ver Beat.astro)
+      dispatchEvent(new Event("beat:unlock"));
       setStage("video");
       video.currentTime = 0;
       video.playbackRate = 1;
@@ -314,6 +318,7 @@ const poster =
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       if (pase.hasAttribute("data-opening") || stage() === "outro") return;
+      dispatchEvent(new Event("beat:unlock"));
 
       // Primer toque con video: suena el clip, que después pide la clave
       if (video && stage() === "pass") return playClip();

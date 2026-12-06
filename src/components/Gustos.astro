@@ -30,19 +30,22 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
         >
           D's vibes
         </h2>
+        <p class="uppercase font-bold">Mis gustos (en general)</p>
       </header>
 
       <!-- Tablero de Pinterest, pegado como una hoja más -->
       <div data-reveal>
-        <div class="pinboard-sheet" data-pinboard>
-          <a
-            data-pin-do="embedBoard"
-            data-pin-scale-width="120"
-            data-pin-scale-height="560"
-            href={pinboardUrl}
-          >
-            Ver el tablero en Pinterest
-          </a>
+        <div class="pinboard-sheet">
+          <div class="pinboard-fit" data-pinboard>
+            <a
+              data-pin-do="embedBoard"
+              data-pin-scale-width="120"
+              data-pin-scale-height="560"
+              href={pinboardUrl}
+            >
+              Ver el tablero en Pinterest
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -50,18 +53,77 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
 </div>
 
 <script>
-  // Pinterest: el tablero se arma con su script, al ancho de la hoja
-  const pinboard = document.querySelector<HTMLElement>("[data-pinboard]");
-  const pinLink = pinboard?.querySelector<HTMLElement>("[data-pin-do]");
-  if (pinboard && pinLink) {
-    const width = Math.floor(pinboard.clientWidth - 56);
-    pinLink.dataset.pinBoardWidth = String(Math.max(width, 260));
-    // en teléfonos, columnas más angostas para que entren tres
-    if (width < 500) pinLink.dataset.pinScaleWidth = "80";
+  /*
+    Pinterest: el tablero se arma con su script a un ancho fijo, el de la hoja.
+    Como no se ajusta solo, si la hoja cambia de ancho (girar el teléfono,
+    achicar la ventana) se vuelve a armar al ancho nuevo: escondido, y se
+    cambia por el anterior recién cuando está listo, para que no parpadee.
+  */
+  type PinUtils = { build: (el?: HTMLElement) => void };
+
+  const fit = document.querySelector<HTMLElement>("[data-pinboard]");
+  const link = fit?.querySelector<HTMLElement>("[data-pin-do]");
+
+  if (fit && link) {
+    // El widget suma su borde y márgenes al ancho que se le pide
+    const EXTRA = 28;
+    const template = link.cloneNode(true) as HTMLElement;
+
+    const sized = (width: number) => {
+      const a = template.cloneNode(true) as HTMLElement;
+      const board = Math.max(Math.floor(width - EXTRA), 240);
+      a.dataset.pinBoardWidth = String(board);
+      // en teléfonos, columnas más angostas para que entren tres
+      a.dataset.pinScaleWidth = board < 500 ? "80" : "120";
+      return a;
+    };
+
+    let builtAt = fit.clientWidth;
+    fit.replaceChildren(sized(builtAt));
+
     const s = document.createElement("script");
     s.async = true;
     s.src = "https://assets.pinterest.com/js/pinit.js";
     document.body.append(s);
+
+    let next: HTMLElement | null = null;
+    const rebuild = () => {
+      const width = fit.clientWidth;
+      if (Math.abs(width - builtAt) < 8) return;
+      builtAt = width;
+
+      const pin = (window as Window & { PinUtils?: PinUtils }).PinUtils;
+      // Si el script de Pinterest todavía no llega, basta con cambiar el link
+      const pending = fit.querySelector(":scope > a[data-pin-do]");
+      if (!pin || pending) {
+        fit.replaceChildren(sized(width));
+        return;
+      }
+
+      next?.remove();
+      const holder = document.createElement("div");
+      holder.className = "pinboard-next";
+      holder.append(sized(width));
+      fit.append(holder);
+      next = holder;
+
+      const swap = new MutationObserver(() => {
+        if (next !== holder) return swap.disconnect();
+        if (!holder.querySelector('[class*="embed_grid"]')) return;
+        swap.disconnect();
+        next = null;
+        holder.remove();
+        fit.replaceChildren(...holder.childNodes);
+      });
+      swap.observe(holder, { childList: true, subtree: true });
+      pin.build(holder);
+    };
+
+    let timer = 0;
+    new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = window.setTimeout(rebuild, 250);
+    }).observe(fit);
   }
 </script>
 
@@ -169,8 +231,25 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
   }
 
+  /*
+    Mientras se vuelve a armar a otro ancho, el tablero anterior no se sale de
+    la hoja (se recorta)
+  */
+  .pinboard-fit {
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* El tablero nuevo se arma acá, invisible, hasta que esté listo */
+  .pinboard-next {
+    position: absolute;
+    inset: 0 0 auto;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
   /* Si el script no carga, queda el link */
-  .pinboard-sheet > a {
+  .pinboard-fit > a {
     color: var(--color-ink);
     font-weight: 700;
     text-decoration: underline;
