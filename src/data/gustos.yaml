@@ -1,0 +1,75 @@
+# "Lo que me gusta": un proyecto de DAW donde cada gusto es un clip.
+# Los clips van en la pista de su tipo (kind) y al tocarlos se ven sus
+# detalles en el panel de abajo.
+#
+# Cada gusto empieza con "- id:" (único, sin espacios) y puede llevar:
+#   name:    nombre del clip (obligatorio)
+#   kind:    pista donde va: artista, disco, cancion, marca, basquetbol,
+#            produccion, estilo u otro (va a "Varios")
+#   detail:  texto del panel: qué te gusta, ideas de regalo relacionadas…
+#   url:     link en el panel (Spotify, Instagram, tienda…)
+#   image:   foto para el panel, guardada en src/assets/gustos/
+#            → ../assets/gustos/archivo.jpg
+#
+# Dentro de cada pista, los clips van en el orden de este archivo.
+
+- id: kendrick-lamar
+  name: Kendrick Lamar
+  kind: artista
+  image: ../assets/gustos/kendrick-lamar.jpg
+  detail: Vinilos, posters, stickers o llaveros de él.
+
+- id: graffiti
+  name: Graffiti
+  kind: estilo
+  detail: Rayar donde se pueda. Plumones gruesos o de punta fina, de cualquier color.
+
+- id: travis-scott
+  name: Travis Scott
+  kind: artista
+  detail: Vinilos, posters, stickers o llaveros de él.
+
+- id: basquetbol
+  name: Básquetbol
+  kind: basquetbol
+  detail: Jugar a la pelota. El balón Molten talla 7 está en las ideas de regalo.
+
+- id: kanye-west
+  name: Kanye West
+  kind: artista
+  detail: Vinilos, posters, stickers o llaveros de él.
+
+- id: vinilos
+  name: Vinilos
+  kind: otro
+  detail: Coleccionar discos en vinilo de mis artistas favoritos.
+
+- id: don-toliver
+  name: Don Toliver
+  kind: artista
+  detail: Vinilos, posters, stickers o llaveros de él.
+
+- id: produccion-musical
+  name: Producción musical
+  kind: produccion
+  detail: Hacer música. Cualquier cosa para producir me sirve.
+
+- id: j-cole
+  name: J. Cole
+  kind: artista
+  detail: Vinilos, posters, stickers o llaveros de él.
+
+- id: joey-badass
+  name: Joey Bada$$
+  kind: artista
+  detail: Vinilos, posters, stickers o llaveros de él.
+
+- id: westside-gunn
+  name: Westside Gunn
+  kind: artista
+  detail: Vinilos, posters, stickers o llaveros de él.
+
+- id: freddie-gibbs
+  name: Freddie Gibbs
+  kind: artista
+  detail: Vinilos, posters, stickers o llaveros de él.

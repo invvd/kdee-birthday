@@ -95,6 +95,11 @@ const link =
                 Wishlist
               </a>
             </li>
+            <li>
+              <a href={onHome ? "#gustos" : "/#gustos"} class={link}>
+                Gustos
+              </a>
+            </li>
             {socials.map(({ label: name, href }) => (
               <li>
                 <a

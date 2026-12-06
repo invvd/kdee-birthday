@@ -1,0 +1,1042 @@
+---
+/**
+ * "Lo que me gusta" como un proyecto de DAW: una pista por tipo de gusto
+ * (Artistas, Estilos…) y un clip por gusto. Al entrar en pantalla el cabezal
+ * pasa grabando y los clips se dibujan; con play avanza a 90 BPM y el panel de
+ * abajo muestra lo que suena. Tocar un clip lo selecciona y lleva el cabezal ahí.
+ * Los gustos se editan en src/data/gustos.yaml; las pistas, en src/lib/gustos.ts.
+ */
+import { getImage } from "astro:assets";
+import { arrange, getGustos } from "../lib/gustos";
+
+const BPM = 90;
+const SWEEP = 1.8; // segundos que tarda la pasada de grabación al entrar
+
+const { rows, bars } = arrange(await getGustos());
+
+// Fotos del panel de detalles, ya optimizadas (cuadradas, 240 px)
+const thumbs = new Map<string, string>();
+await Promise.all(
+  rows.flatMap((row) =>
+    row.clips.map(async ({ gusto }) => {
+      if (!gusto.data.image) return;
+      const img = await getImage({
+        src: gusto.data.image,
+        width: 240,
+        height: 240,
+        fit: "cover",
+        format: "webp",
+      });
+      thumbs.set(gusto.id, img.src);
+    }),
+  ),
+);
+
+const pct = (n: number) => `${((n / bars) * 100).toFixed(4)}%`;
+---
+
+<div class="gustos-wrap">
+  <!-- Solo para proyectar la sombra del borde rasgado (como en la wishlist) -->
+  <div class="torn-shadow" aria-hidden="true">
+    <div class="torn-fibers"></div>
+    <div class="torn-paper"></div>
+  </div>
+
+  <section
+    id="gustos"
+    class="gustos-section px-6 pb-40 md:px-10 md:pb-52"
+    aria-labelledby="gustos-title"
+  >
+    <div class="mx-auto max-w-7xl">
+      <header class="mb-10 md:mb-14" data-reveal>
+        <h2
+          id="gustos-title"
+          class="font-graffiti text-6xl leading-none text-ink md:text-8xl"
+        >
+          Lo que me gusta
+        </h2>
+        <p class="mt-4 max-w-md text-base text-ink/80 md:text-lg">
+          Mis gustos, como las pistas de un proyecto. Dale play o toca un clip
+          para ver más.
+        </p>
+      </header>
+
+      <div
+        class="daw"
+        data-daw
+        data-bars={bars}
+        data-bpm={BPM}
+        style={`--bars: ${bars}; --sweep: ${SWEEP}s;`}
+      >
+        <!-- Barra de transporte -->
+        <div class="daw-bar">
+          <div class="transport">
+            <button
+              type="button"
+              class="tp-btn tp-play"
+              data-play
+              aria-pressed="false"
+              aria-label="Reproducir"
+            >
+              <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"
+                ><path d="M4 2.5v11l9.5-5.5z"></path></svg
+              >
+              <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"
+                ><path d="M3.5 2.5h3.2v11H3.5zM9.3 2.5h3.2v11H9.3z"></path></svg
+              >
+            </button>
+            <button
+              type="button"
+              class="tp-btn"
+              data-stop
+              aria-label="Detener y volver al inicio"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true"
+                ><path d="M3.5 3.5h9v9h-9z"></path></svg
+              >
+            </button>
+            <span class="tp-rec" aria-hidden="true"></span>
+          </div>
+          <output class="lcd lcd-pos" data-position aria-label="Posición"
+            >001.1.1</output
+          >
+          <span class="lcd">{BPM} <small>BPM</small></span>
+          <span class="lcd max-sm:hidden">4/4</span>
+          <span class="daw-title max-md:hidden">lo_que_me_gusta</span>
+        </div>
+
+        <!-- Arreglo: se desliza en horizontal; los nombres de pista quedan fijos -->
+        <div class="daw-scroll" data-scroll>
+          <div class="daw-grid">
+            <div class="row ruler-row">
+              <div class="head corner">Pistas</div>
+              <div class="ruler" data-ruler title="Toca para mover el cabezal">
+                {
+                  Array.from({ length: bars }, (_, i) => (
+                    <span class="ruler-num" style={`left: ${pct(i)}`}>
+                      {i + 1}
+                    </span>
+                  ))
+                }
+              </div>
+            </div>
+
+            {
+              rows.map((row, ti) => (
+                <div class="row track" data-track style={`--c: ${row.color}`}>
+                  <div class="head track-head">
+                    <span class="track-color" aria-hidden="true" />
+                    <span class="track-num" aria-hidden="true">
+                      {ti + 1}
+                    </span>
+                    <span class="track-name">{row.label}</span>
+                    <span class="track-btns">
+                      <button
+                        type="button"
+                        class="tbtn tbtn-m"
+                        data-mute
+                        aria-pressed="false"
+                        aria-label={`Silenciar ${row.label}`}
+                      >
+                        M
+                      </button>
+                      <button
+                        type="button"
+                        class="tbtn tbtn-s"
+                        data-solo
+                        aria-pressed="false"
+                        aria-label={`Solo ${row.label}`}
+                      >
+                        S
+                      </button>
+                    </span>
+                  </div>
+                  <div class="lane">
+                    {row.clips.map(({ gusto, start, length, path }) => (
+                      <button
+                        type="button"
+                        class="clip"
+                        style={`--l: ${pct(start)}; --w: ${pct(length)}; --rs: ${((start / bars) * SWEEP).toFixed(3)}s; --rd: ${((length / bars) * SWEEP).toFixed(3)}s;`}
+                        data-clip
+                        data-start={start}
+                        data-length={length}
+                        data-name={gusto.data.name}
+                        data-track={row.label}
+                        data-detail={gusto.data.detail}
+                        data-url={gusto.data.url}
+                        data-image={thumbs.get(gusto.id)}
+                        aria-label={`${gusto.data.name} (${row.label})`}
+                      >
+                        <span class="clip-name">{gusto.data.name}</span>
+                        <svg
+                          class:list={["clip-art", `clip-${row.type}`]}
+                          viewBox={`0 0 ${length * 16} 40`}
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          <path d={path} />
+                        </svg>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))
+            }
+
+            <div class="playhead-layer" aria-hidden="true">
+              <div class="playhead" data-playhead></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel de detalles del clip seleccionado o que suena -->
+        <div class="inspector" aria-live="polite">
+          <p class="insp-empty" data-insp-empty>
+            Dale play o toca un clip para ver los detalles.
+          </p>
+          <div class="insp-content" data-insp-content hidden>
+            <div class="insp-thumb" data-insp-thumb>
+              <img data-insp-img alt="" width="240" height="240" hidden />
+              <span class="font-graffiti" data-insp-initial></span>
+            </div>
+            <div class="insp-text">
+              <p class="insp-track" data-insp-track></p>
+              <p class="insp-name font-graffiti" data-insp-name></p>
+              <p class="insp-detail" data-insp-detail></p>
+            </div>
+            <a
+              class="insp-link"
+              data-insp-link
+              target="_blank"
+              rel="noopener noreferrer"
+              hidden
+            >
+              Ver más <span aria-hidden="true">↗</span>
+              <span class="sr-only">(se abre en otra pestaña)</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const daw = document.querySelector<HTMLElement>("[data-daw]");
+
+  if (daw) {
+    const bars = Number(daw.dataset.bars);
+    const barSeconds = (60 / Number(daw.dataset.bpm)) * 4; // 4 tiempos por compás
+    const $ = <T extends Element>(sel: string) => daw.querySelector<T>(sel)!;
+
+    const scroller = $<HTMLElement>("[data-scroll]");
+    const playhead = $<HTMLElement>("[data-playhead]");
+    const position = $<HTMLOutputElement>("[data-position]");
+    const playBtn = $<HTMLButtonElement>("[data-play]");
+    const stopBtn = $<HTMLButtonElement>("[data-stop]");
+    const ruler = $<HTMLElement>("[data-ruler]");
+    const corner = $<HTMLElement>(".corner");
+
+    const insp = {
+      empty: $<HTMLElement>("[data-insp-empty]"),
+      content: $<HTMLElement>("[data-insp-content]"),
+      thumb: $<HTMLElement>("[data-insp-thumb]"),
+      img: $<HTMLImageElement>("[data-insp-img]"),
+      initial: $<HTMLElement>("[data-insp-initial]"),
+      track: $<HTMLElement>("[data-insp-track]"),
+      name: $<HTMLElement>("[data-insp-name]"),
+      detail: $<HTMLElement>("[data-insp-detail]"),
+      link: $<HTMLAnchorElement>("[data-insp-link]"),
+    };
+
+    const clips = Array.from(daw.querySelectorAll<HTMLButtonElement>("[data-clip]")).map(
+      (el) => ({
+        el,
+        track: el.closest<HTMLElement>("[data-track]")!,
+        start: Number(el.dataset.start),
+        end: Number(el.dataset.start) + Number(el.dataset.length),
+      }),
+    );
+    type Clip = (typeof clips)[number];
+
+    let at = 0; // posición del cabezal en compases
+    let playing = false;
+    let last = 0;
+    let frame = 0;
+    let selected: Clip | null = null;
+
+    // ---------- Panel de detalles ----------
+
+    const show = (clip: Clip | null) => {
+      insp.empty.hidden = !!clip;
+      insp.content.hidden = !clip;
+      if (!clip) return;
+      const { name = "", track = "", detail = "", url = "", image = "" } = clip.el.dataset;
+      insp.thumb.style.setProperty("--c", clip.track.style.getPropertyValue("--c"));
+      insp.img.hidden = !image;
+      if (image) insp.img.src = image;
+      insp.initial.textContent = image ? "" : name.charAt(0);
+      insp.track.textContent = track;
+      insp.name.textContent = name;
+      insp.detail.textContent = detail;
+      insp.detail.hidden = !detail;
+      insp.link.hidden = !url;
+      if (url) insp.link.href = url;
+    };
+
+    const select = (clip: Clip) => {
+      if (selected === clip) return;
+      selected?.el.removeAttribute("data-selected");
+      selected = clip;
+      clip.el.setAttribute("data-selected", "");
+      show(clip);
+    };
+
+    // ---------- Cabezal ----------
+
+    const format = (pos: number) => {
+      const bar = Math.floor(pos);
+      const beats = (pos - bar) * 4;
+      const beat = Math.floor(beats);
+      const sixteenth = Math.floor((beats - beat) * 4);
+      return `${String(bar + 1).padStart(3, "0")}.${beat + 1}.${sixteenth + 1}`;
+    };
+
+    const setPosition = (pos: number) => {
+      at = pos;
+      playhead.style.setProperty("--p", String(at / bars));
+      position.textContent = format(at);
+    };
+
+    // Una pista suena si no está silenciada y, si hay alguna en solo, es una de ellas
+    const audible = (clip: Clip) =>
+      !clip.track.hasAttribute("data-muted") &&
+      (!daw.hasAttribute("data-solo") || clip.track.hasAttribute("data-soloed"));
+
+    // Marca los clips bajo el cabezal; al reproducir, el panel sigue al último que entró
+    const update = () => {
+      let newest: Clip | null = null;
+      for (const clip of clips) {
+        const on = playing && audible(clip) && at >= clip.start && at < clip.end;
+        clip.el.toggleAttribute("data-playing", on);
+        if (on && (!newest || clip.start > newest.start)) newest = clip;
+      }
+      if (playing && newest) select(newest);
+    };
+
+    // Si el cabezal sale de la vista, la vista salta para seguirlo
+    const follow = () => {
+      const head = corner.offsetWidth;
+      const x = head + (at / bars) * (scroller.scrollWidth - head);
+      const left = scroller.scrollLeft + head;
+      const right = scroller.scrollLeft + scroller.clientWidth;
+      if (x < left || x > right - 24) scroller.scrollLeft = x - head - 16;
+    };
+
+    const tick = (now: number) => {
+      const next = at + (now - last) / 1000 / barSeconds;
+      last = now;
+      setPosition(next >= bars ? 0 : next); // al final vuelve al inicio (loop)
+      update();
+      follow();
+      frame = requestAnimationFrame(tick);
+    };
+
+    const play = () => {
+      if (playing) return;
+      playing = true;
+      playBtn.setAttribute("aria-pressed", "true");
+      playBtn.setAttribute("aria-label", "Pausar");
+      last = performance.now();
+      update();
+      frame = requestAnimationFrame(tick);
+    };
+
+    const pause = () => {
+      if (!playing) return;
+      playing = false;
+      cancelAnimationFrame(frame);
+      playBtn.setAttribute("aria-pressed", "false");
+      playBtn.setAttribute("aria-label", "Reproducir");
+      update();
+    };
+
+    playBtn.addEventListener("click", () => (playing ? pause() : play()));
+    stopBtn.addEventListener("click", () => {
+      pause();
+      setPosition(0);
+      scroller.scrollLeft = 0;
+    });
+
+    // Tocar la regla mueve el cabezal ahí
+    ruler.addEventListener("click", (e) => {
+      const box = ruler.getBoundingClientRect();
+      setPosition(Math.min(Math.max((e.clientX - box.left) / box.width, 0), 0.9999) * bars);
+      update();
+    });
+
+    // ---------- Clips ----------
+
+    for (const clip of clips) {
+      clip.el.addEventListener("click", () => {
+        select(clip);
+        setPosition(clip.start);
+        update();
+      });
+      // Con mouse y en pausa, pasar por encima muestra sus detalles
+      clip.el.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "mouse" && !playing) show(clip);
+      });
+      clip.el.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "mouse" && !playing) show(selected);
+      });
+    }
+
+    // ---------- Mute / Solo ----------
+
+    daw.querySelectorAll<HTMLButtonElement>("[data-mute], [data-solo]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const track = btn.closest<HTMLElement>("[data-track]")!;
+        const attr = btn.hasAttribute("data-mute") ? "data-muted" : "data-soloed";
+        const on = !track.hasAttribute(attr);
+        track.toggleAttribute(attr, on);
+        btn.setAttribute("aria-pressed", String(on));
+        daw.toggleAttribute("data-solo", !!daw.querySelector("[data-soloed]"));
+        update();
+      });
+    });
+
+    // ---------- Entrada y visibilidad ----------
+
+    /*
+      Al llegar al proyecto, el cabezal pasa una vez "grabando" y cada clip se
+      dibuja justo cuando lo cruza (--rs / --rd). Con movimiento reducido, los
+      clips aparecen ya dibujados. Fuera de pantalla, la reproducción se pausa.
+    */
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      daw.setAttribute("data-recorded", "");
+    }
+
+    playhead.addEventListener("animationend", () => daw.removeAttribute("data-sweep"));
+
+    new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !daw.hasAttribute("data-recorded")) {
+          daw.setAttribute("data-recorded", "");
+          daw.setAttribute("data-sweep", "");
+        }
+        if (!entry.isIntersecting) pause();
+      },
+      { rootMargin: "0px 0px -25% 0px" },
+    ).observe(daw);
+  }
+</script>
+
+<style>
+  /*
+    Mismo papel rasgado que la wishlist y el footer (ver Wishlist.astro), ahora
+    en papel envejecido rompiendo el verde. Las máscaras se corren 1000px en
+    horizontal para que el rasgado no repita el de arriba.
+  */
+  .gustos-wrap {
+    position: relative;
+    z-index: 1;
+    margin-top: -70px;
+    --mask-x: -1000px;
+  }
+
+  .torn-shadow {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 140px;
+    filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, 0.3));
+  }
+
+  .torn-fibers {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 70px;
+    background-color: #fbf9f4;
+    -webkit-mask: url("/textures/torn-fibers.webp") var(--mask-x) 0 / 1440px
+      70px repeat-x;
+    mask: url("/textures/torn-fibers.webp") var(--mask-x) 0 / 1440px 70px
+      repeat-x;
+  }
+
+  .torn-paper,
+  .gustos-section {
+    -webkit-mask:
+      url("/textures/torn-edge.webp") var(--mask-x) 0 / 1440px 70px repeat-x,
+      linear-gradient(#000 0 0) 0 70px / 100% calc(100% - 70px) no-repeat;
+    mask:
+      url("/textures/torn-edge.webp") var(--mask-x) 0 / 1440px 70px repeat-x,
+      linear-gradient(#000 0 0) 0 70px / 100% calc(100% - 70px) no-repeat;
+  }
+
+  .torn-paper {
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-paper-aged);
+  }
+
+  /* Mismo papel texturado de la wishlist (bg-paper), teñido de papel envejecido */
+  .gustos-section {
+    position: relative;
+    padding-top: 120px;
+    background-color: var(--color-paper-aged);
+    background-image: url("/textures/paper.webp");
+    background-blend-mode: multiply;
+    background-size: 600px;
+  }
+
+  /* ---------- Ventana ---------- */
+
+  .daw {
+    --head: 7.5rem; /* ancho de los nombres de pista */
+    --bar: 2.4rem; /* ancho mínimo de un compás (en teléfonos se desliza) */
+    --ui: #232521;
+    --ui-2: #2c2f2a;
+    --lanes: #1a1c19;
+    --line: rgb(0 0 0 / 0.45);
+    --text: #dcd8cf;
+    --muted: #8d8980;
+    --cream: var(--color-bg);
+
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--ui);
+    color: var(--text);
+    box-shadow:
+      0 2px 4px rgb(0 0 0 / 0.2),
+      0 24px 48px -12px rgb(0 0 0 / 0.45);
+    font-size: 0.8rem;
+  }
+
+  @media (min-width: 48rem) {
+    .daw {
+      --head: 11rem;
+      --bar: 1.9rem;
+    }
+  }
+
+  .daw-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.75rem;
+    background: var(--ui-2);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .transport {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .tp-btn {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2rem;
+    border-radius: 6px;
+    background: var(--ui);
+    border: 1px solid var(--line);
+    color: var(--text);
+    cursor: pointer;
+    transition:
+      background-color 0.3s var(--ease-expo),
+      color 0.3s var(--ease-expo);
+  }
+
+  .tp-btn svg {
+    width: 0.85rem;
+    height: 0.85rem;
+    fill: currentColor;
+  }
+
+  @media (hover: hover) {
+    .tp-btn:hover {
+      background: #34372f;
+    }
+  }
+
+  .tp-btn:focus-visible,
+  .tbtn:focus-visible,
+  .clip:focus-visible {
+    outline: 2px solid var(--cream);
+    outline-offset: 1px;
+  }
+
+  .tp-play[aria-pressed="true"],
+  .tp-play[aria-pressed="true"]:hover {
+    background: var(--color-faded-green);
+    color: #141414;
+  }
+
+  .icon-pause,
+  .tp-play[aria-pressed="true"] .icon-play {
+    display: none;
+  }
+
+  .tp-play[aria-pressed="true"] .icon-pause {
+    display: block;
+  }
+
+  /* Luz de grabación: parpadea durante la pasada de entrada */
+  .tp-rec {
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-inline: 0.3rem;
+    border-radius: 50%;
+    background: #5a2d26;
+  }
+
+  .daw[data-sweep] .tp-rec {
+    background: #e0533d;
+    box-shadow: 0 0 8px #e0533d;
+    animation: rec-blink 0.45s steps(1) infinite;
+  }
+
+  @keyframes rec-blink {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  .lcd {
+    padding: 0.35rem 0.6rem;
+    border-radius: 5px;
+    background: #121411;
+    border: 1px solid var(--line);
+    color: #cfe0b8;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  .lcd small {
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+
+  .lcd-pos {
+    min-width: 5.6rem;
+    text-align: center;
+  }
+
+  .daw-title {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+  }
+
+  /* ---------- Arreglo ---------- */
+
+  .daw-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #4a4d45 transparent;
+  }
+
+  .daw-grid {
+    position: relative;
+    min-width: calc(var(--head) + var(--bars) * var(--bar));
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: var(--head) 1fr;
+  }
+
+  /* Nombres de pista: fijos a la izquierda al deslizar */
+  .head {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    background: var(--ui-2);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .corner {
+    display: flex;
+    align-items: center;
+    padding-inline: 0.75rem;
+    color: var(--muted);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .ruler {
+    position: relative;
+    height: 1.75rem;
+    background: var(--ui);
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+
+  .ruler-num {
+    position: absolute;
+    bottom: 0;
+    height: 0.9rem;
+    padding-left: 0.3rem;
+    border-left: 1px solid #4a4d45;
+    color: var(--muted);
+    font-size: 0.65rem;
+    line-height: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .track-head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    align-content: center;
+    column-gap: 0.6rem;
+    row-gap: 0.3rem;
+    height: 3.6rem;
+    padding-right: 0.6rem;
+  }
+
+  .track-color {
+    grid-row: 1 / 3;
+    align-self: stretch;
+    width: 5px;
+    background: var(--c);
+  }
+
+  .track-num {
+    display: none;
+  }
+
+  .track-name {
+    overflow: hidden;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .track-btns {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  @media (min-width: 48rem) {
+    .track-head {
+      grid-template-columns: auto auto 1fr auto;
+      grid-template-rows: 100%;
+      align-items: center;
+    }
+
+    .track-color {
+      grid-row: auto;
+    }
+
+    .track-num {
+      display: block;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .tbtn {
+    width: 1.5rem;
+    height: 1.25rem;
+    border-radius: 3px;
+    background: var(--ui);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+      background-color 0.25s var(--ease-expo),
+      color 0.25s var(--ease-expo);
+  }
+
+  .tbtn-m[aria-pressed="true"] {
+    background: #d9b85a;
+    color: #141414;
+  }
+
+  .tbtn-s[aria-pressed="true"] {
+    background: #86a0b0;
+    color: #141414;
+  }
+
+  /* Carril: líneas de compás y, más tenues, de cada tiempo */
+  .lane {
+    position: relative;
+    height: 3.6rem;
+    background-color: var(--lanes);
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 0.08) 1px, transparent 1px),
+      linear-gradient(to right, rgb(255 255 255 / 0.03) 1px, transparent 1px);
+    background-size:
+      calc(100% / var(--bars)) 100%,
+      calc(100% / var(--bars) / 4) 100%;
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* ---------- Clips ---------- */
+
+  .clip {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: var(--l);
+    width: calc(var(--w) - 2px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--c) 30%, var(--lanes));
+    border: 1px solid color-mix(in srgb, var(--c) 60%, #000);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 0.3s var(--ease-expo),
+      box-shadow 0.3s var(--ease-expo),
+      opacity 0.3s var(--ease-expo);
+  }
+
+  .clip-name {
+    overflow: hidden;
+    padding: 1px 6px 2px;
+    background: var(--c);
+    color: #141414;
+    font-size: 0.68rem;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .clip-art {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    padding-block: 3px;
+  }
+
+  .clip-audio,
+  .clip-midi {
+    fill: var(--c);
+  }
+
+  .clip-auto {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 1.6;
+    vector-effect: non-scaling-stroke;
+  }
+
+  @media (hover: hover) {
+    .clip:hover {
+      background: color-mix(in srgb, var(--c) 42%, var(--lanes));
+    }
+  }
+
+  /* Bajo el cabezal mientras suena: se ilumina */
+  .clip[data-playing] {
+    background: color-mix(in srgb, var(--c) 50%, var(--lanes));
+    box-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent);
+  }
+
+  .clip[data-selected] {
+    border-color: var(--cream);
+    box-shadow: inset 0 0 0 1px var(--cream);
+  }
+
+  .clip[data-playing][data-selected] {
+    box-shadow:
+      inset 0 0 0 1px var(--cream),
+      0 0 14px color-mix(in srgb, var(--c) 55%, transparent);
+  }
+
+  /* Pistas silenciadas, o fuera del solo: apagadas */
+  .track[data-muted] .clip,
+  .daw[data-solo] .track:not([data-soloed]) .clip {
+    opacity: 0.3;
+  }
+
+  /*
+    Entrada: cada clip se dibuja de izquierda a derecha justo cuando lo cruza
+    el cabezal de la pasada de grabación (mismo tiempo y velocidad).
+  */
+  :global(.js) .daw:not([data-recorded]) .clip {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .daw[data-recorded] .clip {
+    animation: record var(--rd) linear var(--rs) backwards;
+  }
+
+  @keyframes record {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  /* ---------- Cabezal ---------- */
+
+  .playhead-layer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--head);
+    right: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--p, 0) * 100%);
+    width: 2px;
+    margin-left: -1px;
+    background: var(--cream);
+    box-shadow: 0 0 6px rgb(242 237 227 / 0.5);
+  }
+
+  /* Cabeza triangular en la regla */
+  .playhead::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 12px;
+    height: 10px;
+    translate: -50% 0;
+    background: var(--cream);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  .daw[data-sweep] .playhead {
+    animation: sweep var(--sweep) linear;
+  }
+
+  @keyframes sweep {
+    from {
+      left: 0;
+    }
+    to {
+      left: 100%;
+    }
+  }
+
+  /* ---------- Panel de detalles ---------- */
+
+  .inspector {
+    display: flex;
+    align-items: center;
+    min-height: 7.5rem;
+    padding: 1rem;
+    background: var(--ui-2);
+    border-top: 1px solid var(--line);
+  }
+
+  .insp-empty {
+    color: var(--muted);
+  }
+
+  .insp-empty[hidden],
+  .insp-content[hidden],
+  .insp-link[hidden],
+  .insp-detail[hidden],
+  .insp-thumb img[hidden] {
+    display: none;
+  }
+
+  .insp-content {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    width: 100%;
+  }
+
+  .insp-thumb {
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--c, #555);
+    color: #141414;
+    font-size: 2.5rem;
+  }
+
+  .insp-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .insp-track {
+    color: var(--muted);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .insp-name {
+    margin-top: 0.15rem;
+    color: #fff;
+    font-size: 1.9rem;
+    line-height: 1;
+  }
+
+  .insp-detail {
+    margin-top: 0.35rem;
+    max-width: 38rem;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    color: var(--text);
+  }
+
+  .insp-link {
+    grid-column: 2;
+    justify-self: start;
+    display: inline-flex;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #fff;
+    border-bottom: 2px solid var(--color-faded-green);
+  }
+
+  @media (min-width: 48rem) {
+    .inspector {
+      padding: 1.1rem 1.25rem;
+    }
+
+    .insp-content {
+      grid-template-columns: auto 1fr auto;
+    }
+
+    .insp-thumb {
+      width: 5.5rem;
+    }
+
+    .insp-link {
+      grid-column: 3;
+      justify-self: end;
+    }
+  }
+</style>

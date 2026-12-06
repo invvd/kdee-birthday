@@ -10,7 +10,10 @@ const { tone = "light" } = Astro.props;
 
 // En el inicio el ancla basta (scroll suave con Lenis); en otras páginas vuelve al inicio
 const onHome = Astro.url.pathname === "/";
-const links = [{ label: "Wishlist", href: onHome ? "#wishlist" : "/#wishlist" }];
+const links = [
+  { label: "Wishlist", href: onHome ? "#wishlist" : "/#wishlist" },
+  { label: "Gustos", href: onHome ? "#gustos" : "/#gustos" },
+];
 
 // Color del logo, los enlaces y el botón; con el menú abierto el vidrio es oscuro → blanco
 const ink =

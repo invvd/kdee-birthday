@@ -29,4 +29,25 @@ const wishlist = defineCollection({
 		}),
 });
 
-export const collections = { wishlist };
+/**
+ * Los gustos (clips del DAW de "Lo que me gusta") se editan en src/data/gustos.yaml.
+ */
+const gustos = defineCollection({
+	loader: file('src/data/gustos.yaml'),
+	schema: ({ image }) =>
+		z.object({
+			name: z.string(),
+			/** Qué es: decide en qué pista del DAW va */
+			kind: z
+				.enum(['artista', 'disco', 'cancion', 'marca', 'basquetbol', 'produccion', 'estilo', 'otro'])
+				.default('otro'),
+			/** Texto del panel de detalles que aparece al tocar el clip */
+			detail: z.string().optional(),
+			/** Link opcional en el panel de detalles (Spotify, Instagram, tienda…) */
+			url: z.url().optional(),
+			/** Foto opcional para el panel de detalles, relativa al YAML: ../assets/gustos/archivo.jpg */
+			image: image().optional(),
+		}),
+});
+
+export const collections = { wishlist, gustos };
