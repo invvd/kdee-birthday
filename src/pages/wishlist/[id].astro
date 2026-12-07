@@ -4,6 +4,7 @@
  * La polaroid lleva el mismo view-transition-name que en la grilla, así al
  * abrirla desde el inicio se agranda hasta aquí (y vuelve al regresar).
  */
+import { getImage } from "astro:assets";
 import Layout from "../../layouts/Layout.astro";
 import Footer from "../../components/Footer.astro";
 import Header from "../../components/Header.astro";
@@ -16,6 +17,8 @@ import {
   polaroidTransitionName,
   type WishlistEntry,
 } from "../../lib/wishlist";
+// Fondo: las escaleras vacías del hero, igual que la sección Wants
+import stairs from "../../assets/images/invite-stairs.jpg";
 
 export async function getStaticPaths() {
   const items = await getWishlist();
@@ -35,6 +38,7 @@ const { entry, index, items } = Astro.props;
 const { name, price, image, url, category, note, description, purchased } =
   entry.data;
 const formattedPrice = formatPrice(price);
+const stairsBg = await getImage({ src: stairs, format: "webp", quality: 60 });
 
 // Misma inclinación y volteo que en la grilla, para que la transición calce
 const { tilt, flip } = polaroidStyle(index);
@@ -57,7 +61,10 @@ const delay = (i: number) =>
 >
   <Header tone="dark" />
 
-  <main class="bg-paper min-h-screen px-6 pt-28 pb-24 md:px-10 md:pt-36 md:pb-32">
+  <main
+    class="gift-bg min-h-screen px-6 pt-28 pb-24 md:px-10 md:pt-36 md:pb-32"
+    style={`--stairs: url("${stairsBg.src}")`}
+  >
     <div class="mx-auto max-w-6xl">
       <a
         href="/#wants"
@@ -200,3 +207,15 @@ const delay = (i: number) =>
   </main>
   <Footer />
 </Layout>
+
+<style>
+  /* Mismo fondo que la sección Wants: las escaleras con el velo verde salvia */
+  .gift-bg {
+    background-color: var(--color-paper-green);
+    background-image:
+      linear-gradient(rgb(212 219 195 / 0.62), rgb(212 219 195 / 0.62)),
+      var(--stairs);
+    background-size: cover;
+    background-position: center top;
+  }
+</style>
