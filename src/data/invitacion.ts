@@ -60,7 +60,7 @@ export const invitacion = {
    * -03:00 en horario de verano (septiembre a abril), -04:00 en invierno.
    * Ej: '2026-12-20T21:00:00-03:00'
    */
-  fecha: "2026-12-13T18:00:00-03:00",
+  fecha: "2026-12-13T16:00:00-03:00",
 
   /** Nombre del lugar: "Mi casa", "Bar La Junta"… */
   lugar: "D's crib",
