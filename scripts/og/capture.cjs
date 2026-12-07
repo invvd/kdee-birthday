@@ -1,7 +1,8 @@
 /**
  * Genera public/og.jpg (1200×630): una captura del hero tal como se ve en la
  * página, pero solo con el logo del header (sin las opciones del menú) y sin
- * el botón del vinilo. Las animaciones se apagan para capturar el estado final.
+ * el botón del vinilo ni el del beat. Las animaciones se apagan para capturar
+ * el estado final, y se salta el pase de entrada (como si ya hubieran entrado).
  *
  * Abre un Chromium sin ventana y lo controla por el protocolo de DevTools
  * (WebSocket nativo de Node), sin instalar nada extra.
@@ -30,6 +31,7 @@ const CAPTURE_CSS = `
   *, *::before, *::after { animation: none !important; transition: none !important; }
   [data-header] ul, [data-header] [data-menu-toggle], #mobile-menu { display: none !important; }
   div:has(> [data-vinyl-cta]) { display: none !important; }
+  [data-beat] { display: none !important; }
   astro-dev-toolbar { display: none !important; }
 `;
 
@@ -105,6 +107,10 @@ async function main() {
 			height: HEIGHT,
 			deviceScaleFactor: SCALE,
 			mobile: false,
+		});
+		// Saltarse el pase de entrada (Pase.astro lo recuerda en sessionStorage)
+		await send('Page.addScriptToEvaluateOnNewDocument', {
+			source: 'try { sessionStorage.setItem("kdee-pase", "1") } catch {}',
 		});
 		// Sin "reducir movimiento" ni modo oscuro forzado: la página tal cual
 		const loaded = once('Page.loadEventFired');

@@ -6,8 +6,8 @@ import tailwindcss from '@tailwindcss/vite';
 // https://astro.build/config
 export default defineConfig({
   // Dominio donde se publica: necesario para las vistas previas al compartir
-  // (Open Graph). Descomenta y cambia por el real.
-  // site: 'https://tu-dominio.com',
+  // (Open Graph), que exigen la URL completa de la imagen.
+  site: 'https://kdee-website.vercel.app',
   vite: {
     plugins: [tailwindcss()]
   },

@@ -8,9 +8,32 @@ import Invitacion from '../components/Invitacion.astro';
 import Pase from '../components/Pase.astro';
 import Wishlist from '../components/Wishlist.astro';
 import Layout from '../layouts/Layout.astro';
+import { invitacion } from '../data/invitacion';
+
+// Vista previa al mandar el link (WhatsApp, etc.): la fecha sale de invitacion.ts
+const cuando = invitacion.fecha
+	? new Intl.DateTimeFormat('es-CL', {
+			timeZone: 'America/Santiago',
+			weekday: 'long',
+			day: 'numeric',
+			month: 'long',
+		})
+			.format(new Date(invitacion.fecha))
+			.replace(',', '') // "domingo, 13 de…" → "domingo 13 de…"
+	: '';
+const description = [
+	'Te invito a mi cumpleaños.',
+	cuando && `${cuando[0].toUpperCase()}${cuando.slice(1)}, en mi casa.`,
+	'Abre tu invitación.',
+]
+	.filter(Boolean)
+	.join(' ');
 ---
 
-<Layout description="Estás en la lista. Abre tu invitación.">
+<Layout
+	title="D's birthday · Kdee."
+	description={description}
+>
 	<Pase />
 	<Header />
 	<main class="bg-bg">
