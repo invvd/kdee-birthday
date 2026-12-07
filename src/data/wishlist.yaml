@@ -20,6 +20,14 @@
   description: >-
     Para seguir rayando: plumones gruesos y de punta fina, en cualquier color.
 
+- id: libretas
+  name: Libretas
+  image: ../assets/wishlist/libretas.jpg
+  description: >-
+    Libretas para escribir letras y rayar: de todos los tamaños, chicas para
+    andar trayendo y grandes para la casa. Que tengan diseño y personalidad,
+    nada de la típica lisa.
+
 - id: vinilos
   name: Vinilos
   image: ../assets/wishlist/vinilos.jpg
