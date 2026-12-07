@@ -6,7 +6,12 @@
  * guardar la fecha en el calendario.
  * Los datos se editan en src/data/invitacion.ts.
  */
+import { getImage } from "astro:assets";
 import { invitacion as inv } from "../data/invitacion";
+// Fondo: las escaleras del hero, vacías (scripts/invite-bg/stairs.cjs)
+import stairs from "../assets/images/invite-stairs.jpg";
+
+const stairsBg = await getImage({ src: stairs, format: "webp", quality: 60 });
 
 const date = inv.fecha ? new Date(inv.fecha) : null;
 const fmt = (o: Intl.DateTimeFormatOptions) =>
@@ -45,6 +50,7 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
   <section
     id="invite"
     class="inv-section px-6 pb-32 md:px-10 md:pb-40"
+    style={`--stairs: url("${stairsBg.src}")`}
     aria-labelledby="invite-title"
   >
     <div class="mx-auto grid max-w-7xl gap-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-center lg:gap-24">
@@ -54,27 +60,33 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
           id="invite-title"
           class="mt-3 font-graffiti text-6xl leading-[0.9] text-ink md:text-8xl"
         >
-          No es para todos.
+          D's birthday
         </h2>
+        <p class="uppercase font-bold">(Cumpleaños de Dani)</p>
+
         <div class="mt-8 max-w-xl space-y-5 text-lg leading-relaxed text-ink md:text-xl">
           <p>
-            Esta página no anda dando vueltas por internet. Si te llegó, es
-            porque te la mandé yo. A ti.
+            Si te llegó esta página, es porque te la mandé yo personalmente a
+            ti.
           </p>
           <p>
-            Cierro otra vuelta y quiero hacerlo con la gente que suma: la que ha
-            estado en las buenas y en las no tan buenas. Tú eres parte de eso.
+            Sumo un año más y lo quiero celebrar como me gusta: simple, en mi
+            casa, con la gente que está conmigo en los días malos y buenos.
           </p>
           <p>
-            Guarda la fecha, llega con buena vibra y del resto me encargo yo.
+            Tú solo llega con buena vibra y ganas de pasarlo bien, del resto me
+            encargo yo.
           </p>
         </div>
         <p class="sign font-graffiti" aria-label="Firma: Kdee.">
           Kdee.
         </p>
-        <p class="mt-6 max-w-xl text-sm leading-relaxed text-text-muted">
-          P.D.: no tienes que traer nada. Si igual quieres, más abajo te dejo
-          unas ideas.
+        <!-- Puente hacia las secciones de abajo (D's vibes y Wants) -->
+        <p class="mt-8 max-w-xl text-base leading-relaxed text-ink md:text-lg">
+          P.D.: no tienes que traer nada. Pero si te nace, <a
+            class="pd-link"
+            href="#vibes">más abajo</a
+          > te dejo un poco de lo que me gusta y algunas ideas.
         </p>
       </div>
 
@@ -303,16 +315,24 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
   .torn-paper {
     position: absolute;
     inset: 0;
-    background-color: var(--color-paper-aged);
+    background-color: #d9d6cf;
   }
 
+  /*
+    Fondo: las escaleras de concreto del hero, vacías, como si la cámara
+    bajara por la misma escalera. Un velo hueso encima las aclara y les baja
+    el contraste, para que el texto se lea y la foto no compita con él.
+    Con el borde rasgado arriba se ve como una foto impresa, rota.
+  */
   .inv-section {
     position: relative;
     padding-top: 140px;
-    background-color: var(--color-paper-aged);
-    background-image: url("/textures/paper.webp");
-    background-blend-mode: multiply;
-    background-size: 600px;
+    background-color: #d9d6cf;
+    background-image:
+      linear-gradient(rgb(242 237 227 / 0.55), rgb(242 237 227 / 0.55)),
+      var(--stairs);
+    background-size: cover;
+    background-position: center;
   }
 
   /* ---------- Mensaje ---------- */
@@ -326,27 +346,74 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
     width: fit-content;
   }
 
+  .pd-link {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .pd-link:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
   .capitalize-first::first-letter {
     text-transform: uppercase;
   }
 
   /* ---------- Ticket ---------- */
 
+  /*
+    El papel va en cada parte (cuerpo y talón) y no en el ticket: así las
+    muescas, recortadas con máscara, dejan ver la foto de fondo de verdad.
+  */
   .ticket {
+    --notch: 0.75rem;
     position: relative;
     rotate: 1.5deg;
-    background-color: var(--color-polaroid);
-    background-image: url("/textures/paper.webp");
-    background-blend-mode: multiply;
-    background-size: 600px;
     color: var(--color-ink);
     box-shadow:
       3px 4px 16px rgb(0 0 0 / 0.22),
       0 1px 2px rgb(0 0 0 / 0.15);
   }
 
+  .ticket-main,
+  .ticket-stub {
+    background-color: var(--color-polaroid);
+    background-image: url("/textures/paper.webp");
+    background-blend-mode: multiply;
+    background-size: 600px;
+  }
+
+  /* Media muesca en cada esquina de abajo (la otra mitad está en el talón) */
   .ticket-main {
     padding: 1.75rem 1.6rem 1.6rem;
+    -webkit-mask:
+      radial-gradient(
+          circle at 0 100%,
+          #0000 var(--notch),
+          #000 calc(var(--notch) + 0.5px)
+        )
+        0 0 / 51% 100% no-repeat,
+      radial-gradient(
+          circle at 100% 100%,
+          #0000 var(--notch),
+          #000 calc(var(--notch) + 0.5px)
+        )
+        100% 0 / 51% 100% no-repeat;
+    mask:
+      radial-gradient(
+          circle at 0 100%,
+          #0000 var(--notch),
+          #000 calc(var(--notch) + 0.5px)
+        )
+        0 0 / 51% 100% no-repeat,
+      radial-gradient(
+          circle at 100% 100%,
+          #0000 var(--notch),
+          #000 calc(var(--notch) + 0.5px)
+        )
+        100% 0 / 51% 100% no-repeat;
   }
 
   .ticket-row {
@@ -451,28 +518,32 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
     gap: 0.6rem;
     padding: 1.25rem 1.6rem 1.4rem;
     border-top: 2px dashed rgb(17 17 17 / 0.25);
-  }
-
-  .ticket-stub::before,
-  .ticket-stub::after {
-    content: "";
-    position: absolute;
-    top: -0.8rem;
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: 50%;
-    background-color: var(--color-paper-aged);
-    background-image: url("/textures/paper.webp");
-    background-blend-mode: multiply;
-    background-size: 600px;
-  }
-
-  .ticket-stub::before {
-    left: -0.75rem;
-  }
-
-  .ticket-stub::after {
-    right: -0.75rem;
+    -webkit-mask:
+      radial-gradient(
+          circle at 0 0,
+          #0000 var(--notch),
+          #000 calc(var(--notch) + 0.5px)
+        )
+        0 0 / 51% 100% no-repeat,
+      radial-gradient(
+          circle at 100% 0,
+          #0000 var(--notch),
+          #000 calc(var(--notch) + 0.5px)
+        )
+        100% 0 / 51% 100% no-repeat;
+    mask:
+      radial-gradient(
+          circle at 0 0,
+          #0000 var(--notch),
+          #000 calc(var(--notch) + 0.5px)
+        )
+        0 0 / 51% 100% no-repeat,
+      radial-gradient(
+          circle at 100% 0,
+          #0000 var(--notch),
+          #000 calc(var(--notch) + 0.5px)
+        )
+        100% 0 / 51% 100% no-repeat;
   }
 
   .barcode {

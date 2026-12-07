@@ -1,5 +1,8 @@
 ---
+import { getImage } from "astro:assets";
 import PolaroidCard from "./PolaroidCard.astro";
+// Fondo: las escaleras vacías del hero (scripts/invite-bg/stairs.cjs)
+import stairs from "../assets/images/invite-stairs.jpg";
 import { getWishlist, polaroidStyle } from "../lib/wishlist";
 
 // Pendientes primero, comprados al final; dentro de cada grupo, el orden del YAML
@@ -7,6 +10,8 @@ const items = await getWishlist();
 
 const pending = items.filter((e) => !e.data.purchased).length;
 const bought = items.length - pending;
+
+const stairsBg = await getImage({ src: stairs, format: "webp", quality: 60 });
 ---
 
 <div class="wishlist-wrap">
@@ -20,7 +25,8 @@ const bought = items.length - pending;
   </div>
   <section
     id="wants"
-    class="bg-paper px-6 pb-24 md:px-10 md:pb-32"
+    class="px-6 pb-24 md:px-10 md:pb-32"
+    style={`--stairs: url("${stairsBg.src}")`}
     aria-labelledby="wishlist-title"
   >
     <div class="mx-auto max-w-7xl">
@@ -30,9 +36,14 @@ const bought = items.length - pending;
             id="wishlist-title"
             class="font-graffiti text-6xl leading-none text-ink md:text-8xl"
           >
-            Wants
+            D's Wants
           </h2>
           <p class="uppercase font-bold">Cosas que quiero o ideas de regalo</p>
+          <p class="mt-5 max-w-xl text-lg leading-relaxed text-ink md:text-xl">
+            Y si quieres ir a la segura, estas son cosas que de verdad me
+            gustaría tener. Cero obligación, eso sí: lo importante es que
+            llegues.
+          </p>
         </div>
       </header>
 
@@ -103,12 +114,20 @@ const bought = items.length - pending;
   }
 
   /*
-    El papel texturado viene de la utilidad bg-paper (global.css). La máscara
-    recorta esta misma sección, así la textura sigue continua.
+    Fondo: las mismas escaleras de Invite y D's vibes, con un velo verde
+    salvia (el color de la wishlist). Se muestra la parte de arriba de la foto
+    para no repetir los peldaños de las secciones anteriores. La máscara
+    recorta esta misma sección, así la foto sigue continua.
   */
   #wants {
     position: relative; /* se pinta encima de la franja de la sombra */
     padding-top: 120px;
+    background-color: var(--color-paper-green);
+    background-image:
+      linear-gradient(rgb(212 219 195 / 0.62), rgb(212 219 195 / 0.62)),
+      var(--stairs);
+    background-size: cover;
+    background-position: center top;
 
     /* capa 1: borde rasgado en los primeros 70px | capa 2: todo lo demás visible */
     -webkit-mask:

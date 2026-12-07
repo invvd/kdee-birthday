@@ -3,6 +3,9 @@
  * Beat de fondo: suena en loop al entrar a la página después del clip del
  * pase, con un vinilo chico fijo en la esquina para pausarlo o volver a
  * ponerlo. El archivo se elige en src/data/invitacion.ts (`beat`).
+ * Para que se entienda que ahí se apaga, el botón dice lo que hace
+ * ("Silenciar" / "Poner beat") con un parlante, y la primera vez que parte
+ * el beat aparece un globo unos segundos apuntándolo.
  *
  * Los navegadores no dejan sonar audio sin un toque de la persona: el toque
  * del play del pase lo "desbloquea" (evento beat:unlock) y deja el archivo
@@ -16,44 +19,79 @@ import { invitacion } from "../data/invitacion";
 const { beat } = invitacion;
 ---
 
-{
-  beat && (
-    <div class="beat" data-beat>
-      <audio src={beat} preload="none" loop />
-      <button
-        type="button"
-        class="beat-btn"
-        aria-pressed="false"
-        aria-label="Poner el beat"
-      >
-        <svg class="beat-disc" viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="49" fill="#0d0d0d" />
-          <circle cx="50" cy="50" r="41" fill="none" stroke="#262626" stroke-width="1.2" />
-          <circle cx="50" cy="50" r="33" fill="none" stroke="#202020" stroke-width="1.2" />
-          <circle cx="50" cy="50" r="26" fill="none" stroke="#262626" stroke-width="1.2" />
-          <circle cx="50" cy="50" r="18" fill="#d4dbc3" />
-          <!-- Marca en la etiqueta, para que se note que gira -->
-          <circle cx="50" cy="39" r="2.6" fill="#151714" />
-          <circle cx="50" cy="50" r="2.2" fill="#0d0d0d" />
-        </svg>
-        <span class="beat-bars" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
-      </button>
-    </div>
-  )
-}
+{beat && (
+  <div class="beat" data-beat>
+    <audio src={beat} preload="none" loop />
+    <button
+      type="button"
+      class="beat-btn"
+      aria-pressed="false"
+      aria-label="Poner el beat"
+    >
+      <svg class="beat-disc" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="49" fill="#0d0d0d" />
+        <circle
+          cx="50"
+          cy="50"
+          r="41"
+          fill="none"
+          stroke="#262626"
+          stroke-width="1.2"
+        />
+        <circle
+          cx="50"
+          cy="50"
+          r="33"
+          fill="none"
+          stroke="#202020"
+          stroke-width="1.2"
+        />
+        <circle
+          cx="50"
+          cy="50"
+          r="26"
+          fill="none"
+          stroke="#262626"
+          stroke-width="1.2"
+        />
+        <circle cx="50" cy="50" r="18" fill="#d4dbc3" />
+        <!-- Marca en la etiqueta, para que se note que gira -->
+        <circle cx="50" cy="39" r="2.6" fill="#151714" />
+        <circle cx="50" cy="50" r="2.2" fill="#0d0d0d" />
+      </svg>
+      <!-- Parlante: con ondas mientras suena, tachado si está en silencio -->
+      <svg class="beat-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="spk" d="M4 9h3.5L12 5v14l-4.5-4H4z" />
+        <g class="waves">
+          <path d="M15.5 9.2a4 4 0 0 1 0 5.6" />
+          <path d="M18.2 6.6a7.6 7.6 0 0 1 0 10.8" />
+        </g>
+        <g class="cross">
+          <path d="M16 9.5l5 5M21 9.5l-5 5" />
+        </g>
+      </svg>
+      <span class="beat-label" aria-hidden="true" data-beat-label>
+        Reproducir
+      </span>
+    </button>
+    <!-- Aviso de la primera vez: se va solo -->
+    <p class="beat-hint" aria-hidden="true" data-beat-hint>
+      Toca aquí para silenciar el beat
+    </p>
+  </div>
+)}
 
 <script>
   const root = document.querySelector<HTMLElement>("[data-beat]");
   const audio = root?.querySelector("audio");
   const btn = root?.querySelector("button");
+  const label = root?.querySelector<HTMLElement>("[data-beat-label]");
+  const hint = root?.querySelector<HTMLElement>("[data-beat-hint]");
 
   if (audio && btn) {
     const KEY = "kdee-beat"; // "on" | "off": lo último que eligió en la visita
     const TIME = "kdee-beat-t"; // por dónde iba, para seguir al volver
+    const HINTED = "kdee-beat-hint"; // el globo ya se mostró en la visita
     const VOLUME = 0.7;
 
     const read = (k: string) => {
@@ -72,7 +110,27 @@ const { beat } = invitacion;
     const setUI = (on: boolean) => {
       btn.toggleAttribute("data-on", on);
       btn.setAttribute("aria-pressed", String(on));
-      btn.setAttribute("aria-label", on ? "Pausar el beat" : "Poner el beat");
+      btn.setAttribute(
+        "aria-label",
+        on ? "Silenciar el beat" : "Poner el beat",
+      );
+      if (label) label.textContent = on ? "Silenciar" : "Poner beat";
+    };
+
+    // Globo de la primera vez: aparece un momento después de que parte el
+    // beat, se queda unos segundos y se va (o se va antes si tocan el botón)
+    let hintTimer = 0;
+    const hideHint = () => {
+      clearTimeout(hintTimer);
+      hint?.removeAttribute("data-show");
+    };
+    const showHint = () => {
+      if (!hint || read(HINTED)) return;
+      store(HINTED, "1");
+      hintTimer = window.setTimeout(() => {
+        hint.setAttribute("data-show", "");
+        hintTimer = window.setTimeout(hideHint, 5000);
+      }, 1200);
     };
 
     // Sube o baja el volumen de a poco (en iPhone el volumen es fijo: ahí solo
@@ -102,6 +160,7 @@ const { beat } = invitacion;
         .then(() => {
           setUI(true);
           store(KEY, "on");
+          showHint();
           if (fadeMs) fadeTo(VOLUME, fadeMs);
         })
         .catch(() => setUI(false));
@@ -113,9 +172,11 @@ const { beat } = invitacion;
       fadeTo(0, 400, () => audio.pause());
     };
 
-    btn.addEventListener("click", () =>
-      btn.hasAttribute("data-on") ? stop() : start(600),
-    );
+    btn.addEventListener("click", () => {
+      hideHint();
+      if (btn.hasAttribute("data-on")) stop();
+      else start(600);
+    });
 
     // El toque del play del pase: lo reproduce mudo un instante y lo para.
     // Así queda permitido (iPhone) y el archivo carga mientras corre el clip.
@@ -139,7 +200,10 @@ const { beat } = invitacion;
     });
 
     // De vuelta en la misma visita (desde un regalo): sigue donde iba
-    if (!document.documentElement.hasAttribute("data-gate") && read(KEY) === "on") {
+    if (
+      !document.documentElement.hasAttribute("data-gate") &&
+      read(KEY) === "on"
+    ) {
       const t = Number(read(TIME));
       if (t) audio.currentTime = t;
       start(1200);
@@ -168,7 +232,7 @@ const { beat } = invitacion;
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    padding: 0.3rem 0.8rem 0.3rem 0.3rem;
+    padding: 0.3rem 0.95rem 0.3rem 0.3rem;
     border: 1px solid rgb(255 255 255 / 0.12);
     border-radius: 999px;
     background: rgb(21 23 20 / 0.85);
@@ -206,57 +270,93 @@ const { beat } = invitacion;
     }
   }
 
-  /* Barritas de ecualizador: se mueven con el beat puesto, planas si no */
-  .beat-bars {
-    display: flex;
-    align-items: flex-end;
-    gap: 3px;
-    height: 0.9rem;
+  /* Parlante: ondas mientras suena, tachado en silencio */
+  .beat-icon {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: none;
+    fill: none;
+    stroke: var(--color-paper-green);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
-  .beat-bars span {
-    width: 3px;
-    height: 3px;
-    border-radius: 1px;
-    background: var(--color-paper-green);
-    opacity: 0.5;
-    transition:
-      height 0.4s var(--ease-expo),
-      opacity 0.4s var(--ease-expo);
+  .beat-icon .spk {
+    fill: var(--color-paper-green);
   }
 
-  .beat-btn[data-on] .beat-bars span {
+  .beat-icon .waves,
+  .beat-icon .cross {
+    transition: opacity 0.3s var(--ease-expo);
+  }
+
+  .beat-icon .waves {
+    opacity: 0;
+  }
+
+  .beat-btn[data-on] .beat-icon .waves {
     opacity: 1;
-    animation: beat-bar 0.9s ease-in-out infinite alternate;
   }
 
-  .beat-btn[data-on] .beat-bars span:nth-child(2) {
-    animation-duration: 0.7s;
-    animation-delay: -0.3s;
+  .beat-btn[data-on] .beat-icon .cross {
+    opacity: 0;
   }
 
-  .beat-btn[data-on] .beat-bars span:nth-child(3) {
-    animation-duration: 1.1s;
-    animation-delay: -0.6s;
+  /* Lo que hace el botón, en palabras */
+  .beat-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-polaroid);
   }
 
-  @keyframes beat-bar {
-    from {
-      height: 3px;
-    }
-    to {
-      height: 100%;
-    }
+  /*
+    Globo de la primera vez, arriba del botón y con la punta hacia él. Es
+    papel claro con tinta, como el resto de la página, para que se note
+    sobre cualquier fondo.
+  */
+  .beat-hint {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.75rem);
+    width: max-content;
+    max-width: 14rem;
+    padding: 0.55rem 0.8rem;
+    border-radius: 0.6rem;
+    background: var(--color-polaroid);
+    color: var(--color-ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.3;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.3);
+    opacity: 0;
+    translate: 0 6px;
+    pointer-events: none;
+    transition:
+      opacity 0.5s var(--ease-expo),
+      translate 0.5s var(--ease-expo);
+  }
+
+  .beat-hint::after {
+    content: "";
+    position: absolute;
+    right: 1.6rem;
+    top: 100%;
+    border: 0.45rem solid transparent;
+    border-top-color: var(--color-polaroid);
+  }
+
+  .beat-hint[data-show] {
+    opacity: 1;
+    translate: 0 0;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .beat-disc,
-    .beat-btn[data-on] .beat-bars span {
+    .beat-disc {
       animation: none;
-    }
-
-    .beat-btn[data-on] .beat-bars span {
-      height: 60%;
     }
   }
 </style>

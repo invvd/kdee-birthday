@@ -1,9 +1,15 @@
 ---
 /**
  * "D's vibes": el tablero de Pinterest de Kdee, pegado como una hoja
- * sobre papel hueso, con el mismo borde rasgado de la wishlist y el footer.
+ * sobre las escaleras del hero en oscuro (la misma foto de fondo de Invite,
+ * pero de noche), con el mismo borde rasgado de la wishlist y el footer.
  * Para cambiar de tablero, cambia `pinboardUrl`.
  */
+import { getImage } from "astro:assets";
+// Las escaleras vacías del hero (scripts/invite-bg/stairs.cjs)
+import stairs from "../assets/images/invite-stairs.jpg";
+
+const stairsBg = await getImage({ src: stairs, format: "webp", quality: 60 });
 const pinboardUrl = "https://www.pinterest.com/danymassjr/ds-vibe/";
 
 // Mismo estilo de los títulos chicos del sitio (menú, categorías)
@@ -20,17 +26,22 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
   <section
     id="vibes"
     class="gustos-section px-6 pb-32 md:px-10 md:pb-40"
+    style={`--stairs: url("${stairsBg.src}")`}
     aria-labelledby="gustos-title"
   >
     <div class="mx-auto max-w-7xl">
       <header class="mb-10 md:mb-14" data-reveal>
         <h2
           id="gustos-title"
-          class="font-graffiti text-6xl leading-none text-ink md:text-8xl"
+          class="font-graffiti text-6xl leading-none text-polaroid md:text-8xl"
         >
           D's vibes
         </h2>
-        <p class="uppercase font-bold">Mis gustos (en general)</p>
+        <p class="uppercase font-bold text-polaroid">Mis gustos (en general)</p>
+        <p class="mt-5 max-w-xl text-lg leading-relaxed text-polaroid/85 md:text-xl">
+          Por si no me conoces tanto, o por si quieres traer algo y no sabes
+          qué: esto es un poco de lo que me mueve.
+        </p>
       </header>
 
       <!-- Tablero de Pinterest, pegado como una hoja más -->
@@ -130,7 +141,7 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
 <style>
   /*
     Mismo papel rasgado que la wishlist y el footer (ver Wishlist.astro), ahora
-    en papel hueso rompiendo el verde. Las máscaras se corren 1000px para que
+    es la foto oscura la que se rompe sobre Invite. Las máscaras se corren 1000px para que
     el rasgado no repita el de arriba.
   */
   .gustos-wrap {
@@ -171,17 +182,23 @@ const label = "text-xs font-bold tracking-[0.12em] uppercase";
   .torn-paper {
     position: absolute;
     inset: 0;
-    background-color: var(--color-bg);
+    background-color: var(--color-night);
   }
 
-  /* Mismo papel texturado de la wishlist (bg-paper), en hueso */
+  /*
+    Las escaleras de Invite, de noche: un velo oscuro (el tono night del sitio)
+    encima de la foto. Se muestra la parte de abajo de la foto para que no se
+    vean los mismos peldaños de la sección anterior.
+  */
   .gustos-section {
     position: relative;
     padding-top: 120px;
-    background-color: var(--color-bg);
-    background-image: url("/textures/paper.webp");
-    background-blend-mode: multiply;
-    background-size: 600px;
+    background-color: var(--color-night);
+    background-image:
+      linear-gradient(rgb(21 23 20 / 0.8), rgb(21 23 20 / 0.8)),
+      var(--stairs);
+    background-size: cover;
+    background-position: center bottom;
   }
 
   .pinboard-head {

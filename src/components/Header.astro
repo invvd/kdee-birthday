@@ -12,7 +12,7 @@ const { tone = "light" } = Astro.props;
 const onHome = Astro.url.pathname === "/";
 const links = [
   { label: "Invite", href: onHome ? "#invite" : "/#invite" },
-  { label: "D's vibes", href: onHome ? "#vibes" : "/#vibes" },
+  { label: "Vibes", href: onHome ? "#vibes" : "/#vibes" },
   { label: "Wants", href: onHome ? "#wants" : "/#wants" },
 ];
 
@@ -32,7 +32,10 @@ const baseDelay = 300;
   >
     <a
       href="/"
-      class:list={[ink, "animate-fade-down font-graffiti text-3xl transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none"]}
+      class:list={[
+        ink,
+        "animate-fade-down font-graffiti text-3xl transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none",
+      ]}
       style={`animation-delay: ${baseDelay}ms`}
     >
       Kdee.
@@ -47,7 +50,10 @@ const baseDelay = 300;
         >
           <a
             href={href}
-            class:list={[ink, "text-base font-bold uppercase transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none"]}
+            class:list={[
+              ink,
+              "text-base font-bold uppercase transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none",
+            ]}
           >
             {label}
           </a>
@@ -61,7 +67,10 @@ const baseDelay = 300;
     -->
     <button
       type="button"
-      class:list={[ink, "-mr-2 flex size-10 animate-fade-down items-center justify-center transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none lg:hidden"]}
+      class:list={[
+        ink,
+        "-mr-2 flex size-10 animate-fade-down items-center justify-center transition-colors duration-500 ease-expo hover:text-faded-green focus-visible:text-faded-green focus-visible:outline-none lg:hidden",
+      ]}
       style={`animation-delay: ${baseDelay + 70}ms`}
       aria-controls="mobile-menu"
       aria-expanded="false"
